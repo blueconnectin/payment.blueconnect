@@ -39,3 +39,6 @@ for(const size of [180,192,512]){
 const maskableLogo=await sharp(source).resize(348,348,{fit:'inside'}).toBuffer();
 await sharp({create:{width:512,height:512,channels:4,background:'#ffffff'}}).composite([{input:maskableLogo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v2-maskable-512.png');
 await sharp(source).resize({width:512,height:512,fit:'inside',withoutEnlargement:true}).png().toFile('public/icons/payment-logo-v2.png');
+
+// Transparent artwork is used inside the app; platform icons retain their safe canvas.
+await sharp('Payment_logo_transparent.png').trim({threshold:10}).resize({width:512,height:512,fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).png().toFile('public/icons/payment-logo-transparent-v3.png');
