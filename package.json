@@ -12,7 +12,8 @@
     "test:bridge": "node --test tests/cloudflare.test.mjs tests/submission-record.test.cjs tests/evidence-upload.test.cjs tests/auth.test.mjs tests/portal.test.cjs tests/pwa.test.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.156.0"
+    "wrangler": "4.156.0",
+    "sharp": "0.35.5"
   },
   "dependencies": {
     "jose": "6.2.14"

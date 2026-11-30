@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import {deflateSync} from 'node:zlib';
+import sharp from 'sharp';
 import {execFileSync} from 'node:child_process';
 // Publish only the browser application, never repository files or credentials.
 await fs.mkdir('public',{recursive:true});
@@ -30,7 +30,12 @@ console.log('Built application, release version, and security headers.');
 await fs.copyFile('cloudflare/manifest.webmanifest','public/manifest.webmanifest');
 await fs.copyFile('cloudflare/invoice-sw.js','public/invoice-sw.js');
 await fs.mkdir('public/icons',{recursive:true});
-function crc32(bytes){let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
-function pngChunk(type,data){const name=Buffer.from(type),length=Buffer.alloc(4),check=Buffer.alloc(4);length.writeUInt32BE(data.length);check.writeUInt32BE(crc32(Buffer.concat([name,data])));return Buffer.concat([length,name,data,check]);}
-function invoiceIcon(size){const scan=Buffer.alloc(size*(1+size*4));for(let y=0;y<size;y++){for(let x=0;x<size;x++){const u=x/size,v=y/size;const stem=u>=.31&&u<=.40&&v>=.25&&v<=.75;const top=u>=.38&&u<=.69&&((u-.49)/.20)**2+((v-.385)/.135)**2<=1;const bottom=u>=.38&&u<=.70&&((u-.49)/.21)**2+((v-.615)/.135)**2<=1;const holeTop=u>=.415&&u<=.585&&((u-.475)/.11)**2+((v-.385)/.058)**2<=1;const holeBottom=u>=.415&&u<=.595&&((u-.48)/.115)**2+((v-.615)/.058)**2<=1;const white=(stem||top||bottom)&&!holeTop&&!holeBottom;const pos=y*(1+size*4)+1+x*4;scan[pos]=white?255:8;scan[pos+1]=white?255:127;scan[pos+2]=white?255:115;scan[pos+3]=255;}}const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk('IHDR',ihdr),pngChunk('IDAT',deflateSync(scan)),pngChunk('IEND',Buffer.alloc(0))]);}
-for(const size of [180,192,512])await fs.writeFile('public/icons/invoice-'+size+'.png',invoiceIcon(size));
+// Resize the uploaded original; retain its artwork and transparent edges.
+const source=await sharp('Payment_logo.png').trim({threshold:10}).png().toBuffer();
+for(const size of [180,192,512]){
+ const logo=await sharp(source).resize(Math.round(size*.84),Math.round(size*.84),{fit:'inside'}).toBuffer();
+ await sharp({create:{width:size,height:size,channels:4,background:'#ffffff'}}).composite([{input:logo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v2-'+size+'.png');
+}
+const maskableLogo=await sharp(source).resize(348,348,{fit:'inside'}).toBuffer();
+await sharp({create:{width:512,height:512,channels:4,background:'#ffffff'}}).composite([{input:maskableLogo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v2-maskable-512.png');
+await sharp(source).resize({width:512,height:512,fit:'inside',withoutEnlargement:true}).png().toFile('public/icons/payment-logo-v2.png');
