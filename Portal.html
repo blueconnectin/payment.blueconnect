@@ -529,7 +529,7 @@ window.requestLoading=(()=>{
  const active=new Map(),requests=new Set();let recent=null;
  const line=document.getElementById('requestLoadingLine'),status=document.getElementById('requestLoadingStatus');
  const refresh=()=>{line.hidden=![...requests].some(request=>!request.button);status.hidden=true;};
- document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(active.has(button)){event.preventDefault();event.stopImmediatePropagation();return;}recent={button,at:Date.now()};},true);
+ document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(button.matches?.('nav[aria-label="Navigasi utama"] button[data-page]')){recent=null;return;}if(active.has(button)){event.preventDefault();event.stopImmediatePropagation();return;}recent={button,at:Date.now()};},true);
  document.addEventListener('submit',event=>{const button=event.submitter||event.target.querySelector('button[type="submit"],button:not([type])');if(!button)return;if(active.has(button)){event.preventDefault();event.stopImmediatePropagation();return;}recent={button,at:Date.now()};},true);
  return{
  begin(label){let button=recent&&Date.now()-recent.at<10000&&recent.button.isConnected?recent.button:null;recent=null;const request={button};requests.add(request);
