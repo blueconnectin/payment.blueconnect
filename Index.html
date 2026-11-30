@@ -81,7 +81,12 @@ footer{font-size:14px}
 .service-category-summary[hidden]{display:none}.service-category-summary label{margin:0;white-space:nowrap;font-size:13px;color:#54756d}
 #serviceCategoryInfo{border:0;background:transparent;padding:0;min-height:0;box-shadow:none;color:#087f73;font-weight:700}
 .primary-dropdowns>label[hidden]{display:none!important}.service-project-field{display:block!important}.service-project-field[hidden]{display:none!important}.primary-dropdowns{grid-template-columns:1fr!important}
-</style><style>#summary .review-billing-heading{background:#e6f5ef;color:#087f73;border-top:2px solid #9ed8ca;padding-top:14px;padding-bottom:14px;font-weight:700}#summary dt.review-billing-heading{padding-left:12px}#summary dd.review-billing-heading{padding-right:12px}</style></head>
+</style><style>#summary .review-billing-heading{background:#e6f5ef;color:#087f73;border-top:2px solid #9ed8ca;padding-top:14px;padding-bottom:14px;font-weight:700}#summary dt.review-billing-heading{padding-left:12px}#summary dd.review-billing-heading{padding-right:12px}</style><style>
+.button-request-spinner{display:inline-block;vertical-align:middle;width:15px;height:15px;box-sizing:border-box;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:request-spin .75s linear infinite;flex-shrink:0}
+button.button-request-busy{cursor:progress;opacity:.85}
+.request-loading{display:none!important}
+@media(prefers-reduced-motion:reduce){.button-request-spinner{animation-duration:1.5s}}
+</style></head>
 <body>
 
 <main>
@@ -134,7 +139,19 @@ footer{font-size:14px}
 </style>
 <div id="requestLoadingLine" class="request-loading-line" hidden></div><div id="requestLoadingStatus" class="request-loading" role="status" aria-live="polite" hidden><span class="request-spinner" aria-hidden="true"></span><span id="requestLoadingText">Sedang memproses…</span></div>
 <script>
-window.requestLoading=(()=>{let count=0;return{begin(label){count++;document.getElementById('requestLoadingText').textContent=label||'Sedang memproses…';document.getElementById('requestLoadingStatus').hidden=false;document.getElementById('requestLoadingLine').hidden=false;},end(){count=Math.max(0,count-1);if(!count){document.getElementById('requestLoadingStatus').hidden=true;document.getElementById('requestLoadingLine').hidden=true;}}};})();
+window.requestLoading=(()=>{
+ const active=new Map(),requests=new Set();let recent=null;
+ const line=document.getElementById('requestLoadingLine'),status=document.getElementById('requestLoadingStatus');
+ const refresh=()=>{line.hidden=![...requests].some(request=>!request.button);status.hidden=true;};
+ document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(!button)return;if(active.has(button)){event.preventDefault();event.stopImmediatePropagation();return;}recent={button,at:Date.now()};},true);
+ document.addEventListener('submit',event=>{const button=event.submitter||event.target.querySelector('button[type="submit"],button:not([type])');if(!button)return;if(active.has(button)){event.preventDefault();event.stopImmediatePropagation();return;}recent={button,at:Date.now()};},true);
+ return{
+ begin(label){let button=recent&&Date.now()-recent.at<10000&&recent.button.isConnected?recent.button:null;recent=null;const request={button};requests.add(request);
+ if(button){let state=active.get(button);if(!state){const spinner=document.createElement('span');spinner.className='button-request-spinner';spinner.setAttribute('aria-hidden','true');state={count:0,spinner,ownsDisabled:!button.disabled,busy:button.getAttribute('aria-busy')};active.set(button,state);button.prepend(spinner);button.classList.add('button-request-busy');button.setAttribute('aria-busy','true');button.disabled=true;}state.count++;}
+ document.getElementById('requestLoadingText').textContent=label||'Sedang memproses…';refresh();return request;},
+ end(request){if(!request||!requests.delete(request))return;const state=request.button&&active.get(request.button);if(state&&!--state.count){state.spinner.remove();request.button.classList.remove('button-request-busy');if(state.busy===null)request.button.removeAttribute('aria-busy');else request.button.setAttribute('aria-busy',state.busy);if(state.ownsDisabled)request.button.disabled=false;active.delete(request.button);}refresh();}
+ };
+})();
 </script>
 <script>
 (function () {
@@ -491,7 +508,7 @@ function newRecordId() {return typeof crypto.randomUUID === 'function' ? crypto.
 function readFile(file) {
  return new Promise((resolve,reject) => {const reader = new FileReader();reader.onload = () => resolve({name:file.name,type:file.type,data:String(reader.result).split(',')[1]});reader.onerror = () => reject(new Error('File tidak dapat dibaca. Pilih ulang lampiran.'));reader.readAsDataURL(file);});
 }
-async function callBackend(method,payload){window.requestLoading.begin(method==='uploadEvidence'?'Mengunggah bukti…':payload?.action==='draft'?'Menyimpan draf…':'Sedang memproses…');try{return await backendRequest(method,payload);}finally{window.requestLoading.end();}}
+async function callBackend(method,payload){const loadingRequest=window.requestLoading.begin(method==='uploadEvidence'?'Mengunggah bukti…':payload?.action==='draft'?'Menyimpan draf…':'Sedang memproses…');try{return await backendRequest(method,payload);}finally{window.requestLoading.end(loadingRequest);}}
 function backendRequest(method,payload) {
  if (window.google && google.script && google.script.run) {
   return new Promise((resolve,reject) => {

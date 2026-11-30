@@ -35,3 +35,14 @@ test('session restoration request stays silent while user actions keep loading f
  await context.callApi('/api/me');assert.equal(begins,0);assert.equal(ends,0);
  await context.callApi('/api/portal',{action:'list'});assert.equal(begins,1);assert.equal(ends,1);
 });
+
+test('button loading follows clicked controls, prevents duplicates, and releases each request independently',async()=>{
+ const html=await fs.readFile('Portal.html','utf8'),start=html.indexOf('window.requestLoading=(()=>'),end=html.indexOf('</script>',start);assert.ok(start>=0&&end>start);
+ const handlers={},nodes={requestLoadingLine:{hidden:true},requestLoadingStatus:{hidden:true},requestLoadingText:{textContent:''}};
+ const document={getElementById:id=>nodes[id],addEventListener:(name,fn)=>handlers[name]=fn,createElement:()=>({setAttribute(){},remove(){this.removed=true;}})};
+ const context={window:{},document};vm.runInNewContext(html.slice(start,end),context);const loading=context.window.requestLoading,attrs=new Map(),classes=new Set(),button={disabled:false,isConnected:true,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)},getAttribute:key=>attrs.get(key)??null,setAttribute:(key,value)=>attrs.set(key,value),removeAttribute:key=>attrs.delete(key),prepend(node){this.spinner=node;}};
+ handlers.click({target:{closest:()=>button}});const token=loading.begin('Menyimpan');assert.equal(button.disabled,true);assert.equal(attrs.get('aria-busy'),'true');assert.equal(button.spinner.className,'button-request-spinner');assert.equal(nodes.requestLoadingStatus.hidden,true);assert.equal(nodes.requestLoadingLine.hidden,true);
+ let blocked=false;handlers.click({target:{closest:()=>button},preventDefault(){blocked=true;},stopImmediatePropagation(){}});assert.equal(blocked,true);loading.end(token);assert.equal(button.disabled,false);assert.equal(attrs.has('aria-busy'),false);assert.equal(button.spinner.removed,true);
+ const first=loading.begin('Memuat'),second=loading.begin('Memuat');assert.equal(nodes.requestLoadingLine.hidden,false);loading.end(first);assert.equal(nodes.requestLoadingLine.hidden,false);loading.end(second);assert.equal(nodes.requestLoadingLine.hidden,true);
+ handlers.submit({submitter:button});button.disabled=true;const owned=loading.begin('Konfirmasi');loading.end(owned);assert.equal(button.disabled,true);
+});
