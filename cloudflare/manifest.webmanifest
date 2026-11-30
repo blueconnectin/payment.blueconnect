@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Blue Connect · Portal Invoice",
+  "short_name": "Invoice",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#087f73",
+  "description": "Pengajuan invoice dan pemantauan pembayaran Blue Connect.",
+  "icons": [
+    {
+      "src": "/icons/invoice-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/invoice-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

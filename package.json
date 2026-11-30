@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node cloudflare/build.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "test:bridge": "node --test tests/cloudflare.test.mjs tests/submission-record.test.cjs tests/evidence-upload.test.cjs tests/auth.test.mjs tests/portal.test.cjs"
+    "test:bridge": "node --test tests/cloudflare.test.mjs tests/submission-record.test.cjs tests/evidence-upload.test.cjs tests/auth.test.mjs tests/portal.test.cjs tests/pwa.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.156.0"

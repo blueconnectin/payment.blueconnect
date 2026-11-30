@@ -23,6 +23,7 @@ on:
       - package-lock.json
       - tests/cloudflare.test.mjs
       - tests/portal.test.cjs
+      - tests/pwa.test.mjs
 
 permissions:
   contents: read
