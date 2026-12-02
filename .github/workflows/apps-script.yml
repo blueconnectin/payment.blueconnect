@@ -23,6 +23,8 @@ on:
       - package-lock.json
       - tests/cloudflare.test.mjs
       - tests/portal.test.cjs
+      - tests/dashboard-refresh.test.mjs
+      - tests/dashboard-refresh.browser.cjs
       - tests/pwa.test.mjs
 
 permissions:
@@ -90,6 +92,12 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Test server bridge
         run: npm run test:bridge
+      - name: Check dashboard desktop and mobile layouts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/invoice-dashboard-browser" --no-save --no-audit --no-fund playwright@1.58.2
+          DASHBOARD_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$DASHBOARD_CHROME" ]; then "$RUNNER_TEMP/invoice-dashboard-browser/node_modules/.bin/playwright" install chromium; fi
+          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/dashboard-refresh.browser.cjs
       - name: Build current application
         run: npm run build
       - name: Deploy the same commit to Cloudflare
