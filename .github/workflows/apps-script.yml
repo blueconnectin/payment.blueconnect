@@ -36,7 +36,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate application
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test server bridge
+        run: npm run test:bridge
+      - name: Check dashboard desktop and mobile layouts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/invoice-dashboard-browser" --no-save --no-audit --no-fund playwright@1.58.2
+          DASHBOARD_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$DASHBOARD_CHROME" ]; then "$RUNNER_TEMP/invoice-dashboard-browser/node_modules/.bin/playwright" install chromium; fi
+          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/dashboard-refresh.browser.cjs
+          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/reimbursement-primary.browser.cjs
+
   sync:
+    needs: validate
     if: github.event_name == 'workflow_dispatch' || vars.APPS_SCRIPT_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -91,15 +115,6 @@ jobs:
           test "${#DRIVE_BRIDGE_SECRET}" -ge 32 || { echo 'Add repository secret BRIDGE_SECRET with the same value as Apps Script CLOUDFLARE_BRIDGE_SECRET (at least 32 characters).'; exit 1; }
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Test server bridge
-        run: npm run test:bridge
-      - name: Check dashboard desktop and mobile layouts
-        run: |
-          npm install --prefix "$RUNNER_TEMP/invoice-dashboard-browser" --no-save --no-audit --no-fund playwright@1.58.2
-          DASHBOARD_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
-          if [ -z "$DASHBOARD_CHROME" ]; then "$RUNNER_TEMP/invoice-dashboard-browser/node_modules/.bin/playwright" install chromium; fi
-          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/dashboard-refresh.browser.cjs
-          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/reimbursement-primary.browser.cjs
       - name: Build current application
         run: npm run build
       - name: Deploy the same commit to Cloudflare
