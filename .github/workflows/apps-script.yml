@@ -25,6 +25,7 @@ on:
       - tests/portal.test.cjs
       - tests/dashboard-refresh.test.mjs
       - tests/dashboard-refresh.browser.cjs
+      - tests/reimbursement-primary.browser.cjs
       - tests/pwa.test.mjs
 
 permissions:
@@ -98,6 +99,7 @@ jobs:
           DASHBOARD_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
           if [ -z "$DASHBOARD_CHROME" ]; then "$RUNNER_TEMP/invoice-dashboard-browser/node_modules/.bin/playwright" install chromium; fi
           DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/dashboard-refresh.browser.cjs
+          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/reimbursement-primary.browser.cjs
       - name: Build current application
         run: npm run build
       - name: Deploy the same commit to Cloudflare
