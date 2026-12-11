@@ -51,7 +51,7 @@ function uploadEvidence(input) {
   if (PropertiesService.getScriptProperties().getProperty('PORTAL_AUTH_REQUIRED') === 'true') throw new Error('Silakan gunakan portal payment.blueconnect.id dan masuk ke akun Anda.');
   return uploadEvidence_(input);
 }
-function uploadEvidence_(input, alreadyLocked) {
+function uploadEvidence_(input, alreadyLocked, appendFolder) {
   if (PropertiesService.getScriptProperties().getProperty('EVIDENCE_UPLOADS_READY') !== 'true') throw new Error('Admin perlu menjalankan authorizeEvidenceStorage terlebih dahulu.');
   var maxFile = 5 * 1024 * 1024, maxTotal = 10 * 1024 * 1024;
   if (!input || !/^[a-f0-9-]{36}$/i.test(input.requestId || '') || !Array.isArray(input.files) || input.files.length < 1 || input.files.length > 10) {
@@ -86,14 +86,14 @@ function uploadEvidence_(input, alreadyLocked) {
   });
   if (total > maxTotal) throw new Error('Total lampiran maksimal 10 MB.');
   var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(input.files));
-  var cacheKey = 'evidence-folder-v2-' + input.requestId + '-' + Utilities.base64EncodeWebSafe(digest);
+  var cacheKey = 'evidence-folder-v2-' + (appendFolder?appendFolder.getId()+'-':'') + input.requestId + '-' + Utilities.base64EncodeWebSafe(digest);
   var lock = alreadyLocked ? null : LockService.getScriptLock(); if(lock)lock.waitLock(30000);
   var created = [], batchFolder;
   try {
     var cache = CacheService.getScriptCache(), previous = cache.get(cacheKey);
     if (previous) {
       var cached = JSON.parse(previous);
-      if (input.metadata) {
+      if (input.metadata && !appendFolder) {
         var cachedFolderId = cached[0].folderUrl.match(/\/folders\/([A-Za-z0-9_-]+)/)[1];
         assertEvidenceEditable_(cachedFolderId);
         var cachedManifest = evidenceFileManifest_(cached);
@@ -108,10 +108,11 @@ function uploadEvidence_(input, alreadyLocked) {
     var folder;
     try {folder = DriveApp.getFolderById(folderId); folder.getName();}
     catch (error) {throw new Error('Folder bukti tidak dapat diakses. Admin perlu memeriksa UPLOAD_FOLDER_ID dan izin Drive.');}
-    batchFolder = folder.createFolder(requestedFolderName);
+    batchFolder = appendFolder || folder.createFolder(requestedFolderName);
+    var offset=0;if(appendFolder){var previousFiles=appendFolder.getFiles();while(previousFiles.hasNext()){previousFiles.next();offset++;}}
     var folderUrl = batchFolder.getUrl();
     var result = files.map(function(file,index) {
-      var storedName = evidenceFileName_(requestedFolderName,index,file.name.split('.').pop());
+      var storedName = evidenceFileName_(requestedFolderName,index+offset,file.name.split('.').pop());
       var stored = batchFolder.createFile(Utilities.newBlob(file.bytes,file.type,storedName));
       created.push(stored);
       return {name:storedName,fileId:stored.getId(),url:stored.getUrl(),folderUrl:folderUrl};
@@ -122,7 +123,7 @@ function uploadEvidence_(input, alreadyLocked) {
     return result;
   } catch (error) {
     created.forEach(function(file) {try {file.setTrashed(true);} catch (cleanupError) { /* Owner can remove partial files from the folder. */ }});
-    if (batchFolder) {try {batchFolder.setTrashed(true);} catch (cleanupFolderError) { /* Owner can remove incomplete batch folders. */ }}
+    if (batchFolder && !appendFolder) {try {batchFolder.setTrashed(true);} catch (cleanupFolderError) { /* Owner can remove incomplete batch folders. */ }}
     throw new Error('Unggah bukti gagal. Periksa konfigurasi folder dan otorisasi Drive, lalu coba lagi.');
   } finally {if(lock)lock.releaseLock();}
 }
@@ -198,7 +199,7 @@ function doPost(event) {
       if (actor) {config.portalEnabled=true;config.profile=actor.profile;config.recordingEnabled=false;config.masterData=portalMaster_();}
       response = {ok:true,data:config};
     }
-    else if (payload.action === 'upload') response = {ok:true,data:uploadEvidence_(payload.input)};
+    else if (payload.action === 'upload') response = {ok:true,data:payload.input.invoiceId?portalDispatch_('appendEvidence',{id:payload.input.invoiceId,requestId:payload.input.requestId,files:payload.input.files},payload.actor):uploadEvidence_(payload.input)};
     else if (payload.action === 'record' && !actor) response = {ok:true,data:saveSubmissionRecord_(payload.input)};
     else if (payload.action === 'renameEvidence') response = {ok:true,data:updateEvidenceFolder_(payload.input)};
     else throw new Error('Aksi tidak didukung.');

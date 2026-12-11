@@ -510,7 +510,7 @@ function validateFiles() {
  if (!driveUploadsEnabled) return true;
  const files = Array.from(evidenceInput.files);
  let message = '';
- if (!files.length || files.length > 10) message = 'Pilih 1–10 file bukti pengajuan.';
+ if ((!files.length&&!portalExistingEvidence) || files.length+(portalExistingEvidence?uploadedEvidence.length:0) > 10) message = 'Pilih 1–10 file bukti pengajuan.';
  else if (files.some(file => !file.size || file.size > 5 * 1024 * 1024)) message = 'Ukuran file harus lebih dari nol dan maksimal 5 MB.';
  else if (files.reduce((total,file) => total + file.size,0) > 10 * 1024 * 1024) message = 'Total lampiran maksimal 10 MB.';
  else if (files.some(file => !/\.(jpg|jpeg|png|webp|pdf|docx|xlsx)$/i.test(file.name))) message = 'Gunakan JPG, PNG, WEBP, PDF, DOCX, atau XLSX.';
@@ -519,14 +519,15 @@ function validateFiles() {
  return !message;
 }
 evidenceInput.addEventListener('change',() => {
- portalExistingEvidence = false;evidenceInput.required = true;
+ portalExistingEvidence = portalMode && uploadedEvidence.length>0;evidenceInput.required = !portalExistingEvidence;
  const combined = selectedEvidenceFiles.concat(Array.from(evidenceInput.files));
  const seen = new Set();
  selectedEvidenceFiles = combined.filter(file => {const key = JSON.stringify([file.name,file.size,file.lastModified,file.type]);if (seen.has(key)) return false;seen.add(key);return true;});
  const selection = new DataTransfer();selectedEvidenceFiles.forEach(file => selection.items.add(file));evidenceInput.files = selection.files;
- uploadedEvidence = [];uploadedFiles = [];
+ if(!portalExistingEvidence)uploadedEvidence = [];uploadedFiles = [];
  uploadRequestId = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c => {const n = crypto.getRandomValues(new Uint8Array(1))[0] % 16;return (c === 'x' ? n : (n & 3) | 8).toString(16);});
  const list = document.getElementById('evidenceList');evidencePreviewUrls.forEach(url=>URL.revokeObjectURL(url));evidencePreviewUrls=[];list.replaceChildren();
+ if(portalExistingEvidence)uploadedEvidence.forEach(file=>{const li=document.createElement('li');li.className='file-item';const info=document.createElement('div');info.className='file-info';const name=document.createElement('strong');name.textContent=file.name;const note=document.createElement('small');note.textContent='Tersimpan di Drive · tetap dilampirkan';info.append(name,note);li.append(info);list.append(li);});
  Array.from(evidenceInput.files).forEach((file,index) => {
  const item = document.createElement('li');item.className = 'file-item';
  const icon = document.createElement('span');icon.className = 'file-icon';icon.textContent = file.name.split('.').pop().toUpperCase().slice(0,5);
@@ -595,12 +596,14 @@ async function showReview() {
   document.getElementById('status').textContent = 'Mengunggah bukti ke Google Drive… Jangan tutup halaman ini.';
   try {
    const encoded = await Promise.all(files.map(readFile));
-   uploadedEvidence = await uploadToDrive({requestId:uploadRequestId,files:encoded,metadata});
-   if (!Array.isArray(uploadedEvidence) || uploadedEvidence.length !== files.length || uploadedEvidence.some(file => !/^https:\/\/drive\.google\.com\//.test(file.url) || !/^https:\/\/drive\.google\.com\/drive\/folders\//.test(file.folderUrl || '') || file.folderUrl !== uploadedEvidence[0].folderUrl)) throw new Error('Tautan unggahan tidak valid. Silakan coba lagi.');
+   const appending=portalMode&&portalExistingEvidence&&portalDraftId;
+   const result=appending?await uploadToDrive({invoiceId:portalDraftId,requestId:uploadRequestId,files:encoded,metadata}):await uploadToDrive({requestId:uploadRequestId,files:encoded,metadata});
+   uploadedEvidence=appending?result.evidence:result;
+   if (!Array.isArray(uploadedEvidence) || (!appending&&uploadedEvidence.length !== files.length) || uploadedEvidence.some(file => !/^https:\/\/drive\.google\.com\//.test(file.url) || !/^https:\/\/drive\.google\.com\/drive\/folders\//.test(file.folderUrl || '') || file.folderUrl !== uploadedEvidence[0].folderUrl)) throw new Error('Tautan unggahan tidak valid. Silakan coba lagi.');
    uploadedFiles = files;
    uploadedFolderMetadata = metadataSnapshot;
-   form.querySelectorAll('.file-info small').forEach((label,i) => {label.textContent = (files[i].size / 1024 / 1024).toFixed(2) + ' MB · Tersimpan di Drive';});
-   setAttachmentStatus('saved',files.length+' lampiran berhasil disimpan di Google Drive.');document.getElementById('status').textContent = '';
+   form.querySelectorAll('#evidenceList .file-item:has(.remove-file) .file-info small').forEach((label,i) => {label.textContent = (files[i].size / 1024 / 1024).toFixed(2) + ' MB · Tersimpan di Drive';});
+   setAttachmentStatus('saved',uploadedEvidence.length+' lampiran berhasil disimpan di Google Drive.');document.getElementById('status').textContent = '';
   } catch (error) {
    setAttachmentStatus('error','Unggah gagal · '+(error.message||'Silakan coba lagi.'));document.getElementById('status').textContent = error.message || 'Unggah gagal. Silakan coba lagi.';
    return;
@@ -626,7 +629,7 @@ async function showReview() {
   document.getElementById('status').textContent = 'Menyimpan draft invoice…';
   try {
    const draft = await callBackend('portalAction',{action:'draft',id:portalDraftId,data,folderUrl:uploadedEvidence[0].folderUrl,uploadRequestId});
-   Object.assign(data,draft.data);uploadedEvidence=draft.evidence;
+   Object.assign(data,draft.data);uploadedEvidence=draft.evidence;portalExistingEvidence=uploadedEvidence.length>0;selectedEvidenceFiles=[];uploadedFiles=[];evidenceInput.value='';evidenceInput.required=!portalExistingEvidence;const savedList=document.getElementById('evidenceList');savedList.replaceChildren();uploadedEvidence.forEach(file=>{const li=document.createElement('li');li.className='file-item';const name=document.createElement('strong');name.textContent=file.name;li.append(name);savedList.append(li);});
    const box=document.getElementById('portalPricePreview');box.replaceChildren();
    const heading=document.createElement('h3');heading.textContent='Rincian tagihan';box.append(heading);
    box.append(reviewTable(['No.','Objek / jasa','QTY','Satuan','Harga satuan','Subtotal'],draft.items.map((item,index)=>[index+1,item.description,item.qty,item.unit,item.price==null?'Tarif belum tersedia':rupiah(item.price),item.amount==null?'Menunggu admin':rupiah(item.amount)]),'Rincian tagihan dan nilai invoice'));

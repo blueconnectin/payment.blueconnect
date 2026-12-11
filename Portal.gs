@@ -204,6 +204,26 @@ function portalDispatchRequest_(action,input,actor){
   if(action==='notices'){if(!admin)throw Error('Hanya Admin yang dapat melihat pemberitahuan.');return portalRows_('Invoice').map(function(r){return r.value;}).filter(function(i){return !!(i.applicantNotice&&i.applicantNotice.pending);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,action:i.applicantNotice.action,at:i.applicantNotice.at,status:i.status,deleted:!!i.applicantDeletedAt};}).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}
   if(action==='archive'){if(!admin)throw Error('Hanya Admin yang dapat melihat arsip.');return portalRows_('Invoice').map(function(row){return row.value;}).filter(function(i){return i.status==='DELETED'||!!i.adminHiddenAt||!!i.applicantDeletedAt;}).map(function(i){var event=(i.history||[]).filter(function(h){return h.action==='DELETE'||h.action==='ADMIN_HIDE';}).pop();return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,total:i.total,previousStatus:i.status==='DELETED'?i.previousStatus:i.status,deletedAt:i.deletedAt||i.adminHiddenAt||i.applicantDeletedAt,deletedBy:i.deletedBy||i.adminHiddenBy||i.applicantDeletedBy,reason:event?event.note:''};}).sort(function(a,b){return String(b.deletedAt).localeCompare(String(a.deletedAt));});}
   if(action==='restore'){if(!admin)throw Error('Hanya Admin yang dapat memulihkan invoice.');var archived=portalGet_('Invoice',input.id);if(!archived||!(archived.status==='DELETED'||archived.adminHiddenAt||archived.applicantDeletedAt)||['DRAFT','SUBMITTED','REVISION','CONFIRMATION','APPROVED','REJECTED','PAID'].indexOf(archived.status==='DELETED'?archived.previousStatus:archived.status)<0)throw Error('Invoice arsip tidak ditemukan.');var restoreNote=recordText_(input.note,'Alasan pemulihan',1000);if(archived.status==='DELETED')archived.status=archived.previousStatus;delete archived.adminHiddenAt;delete archived.adminHiddenBy;delete archived.adminHideReason;delete archived.applicantDeletedAt;delete archived.applicantDeletedBy;delete archived.applicantDeletePendingAt;portalHistory_(archived,account,'RESTORE',restoreNote);portalPut_('Invoice',archived.id,archived);return {id:archived.id,status:archived.status};}
+  if(action==='appendEvidence'){
+   if(portalRole_(account)!=='PEMOHON')throw Error('Hanya Pemohon yang dapat menambah lampiran.');
+   var target=portalOwn_(account,portalGet_('Invoice',input.id));
+   if(target.owner!==account.id||['DRAFT','REVISION'].indexOf(target.status)<0)throw Error('Lampiran hanya dapat ditambahkan pada draft atau revisi.');
+   if(!target.folderUrl||!Array.isArray(target.evidence)||!target.evidence.length)throw Error('Lampiran draft tidak ditemukan.');
+   var folderMatch=target.folderUrl.match(/^https:\/\/drive\.google\.com\/drive\/folders\/([A-Za-z0-9_-]+)$/);
+   if(!folderMatch)throw Error('Folder bukti tidak valid.');
+   var proofFolder=DriveApp.getFolderById(folderMatch[1]),proofParents=proofFolder.getParents(),validParent=false,proofRoot=PropertiesService.getScriptProperties().getProperty('UPLOAD_FOLDER_ID')||EVIDENCE_DEFAULT_FOLDER_ID_;
+   while(proofParents.hasNext())if(proofParents.next().getId()===proofRoot)validParent=true;
+   var proofBinding=portalGet_('Bukti',folderMatch[1]);
+   if(!validParent||!proofBinding||proofBinding.owner!==account.id||proofBinding.invoiceId!==target.id)throw Error('Folder bukti bukan milik pengajuan ini.');
+   if(!Array.isArray(input.files)||target.evidence.length+input.files.length>10)throw Error('Total lampiran maksimal 10 file.');
+   var previousSize=target.evidence.reduce(function(sum,file){return sum+DriveApp.getFileById(file.fileId).getSize();},0);
+   var nextSize=input.files.reduce(function(sum,file){return sum+(typeof file.data==='string'?Math.floor(file.data.length*3/4)-(file.data.endsWith('==')?2:file.data.endsWith('=')?1:0):0);},0);
+   if(previousSize+nextSize>10*1024*1024)throw Error('Total lampiran maksimal 10 MB termasuk lampiran sebelumnya.');
+   var added=uploadEvidence_({requestId:input.requestId,files:input.files,metadata:{applicant:target.profile.name,requestType:target.data.requestType,requestDate:target.data.requestDate}},true,proofFolder);
+   added.forEach(function(file){if(!target.evidence.some(function(old){return old.fileId===file.fileId;}))target.evidence.push(file);});
+   portalHistory_(target,account,'APPEND_EVIDENCE');portalPut_('Invoice',target.id,target);
+   return {evidence:target.evidence,folderUrl:target.folderUrl};
+  }
   if(action==='draft'){
    if(portalRole_(account)!=='PEMOHON')throw Error('Pembuatan invoice menggunakan akun Pemohon.');
    if(!portalComplete_(account.profile))throw Error('Lengkapi Profil Saya terlebih dahulu.');
