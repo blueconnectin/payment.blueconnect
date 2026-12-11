@@ -446,6 +446,17 @@ function reviewTable(headers,rows,caption){
  const body=document.createElement('tbody');rows.forEach(values=>{const tr=document.createElement('tr');values.forEach(value=>{const td=document.createElement('td');td.textContent=value==null?'—':String(value);tr.append(td);});body.append(tr);});table.append(body);wrap.append(table);return wrap;
 }
 function renderReviewSummary(data){
+ if(portalMode){
+  const summary=document.getElementById('summary');summary.replaceChildren();
+  for(const [label,value] of submissionEntries(data)){
+   if(/^Nama (objek|barang) \d+$/.test(label)||/^(Nominal|QTY|Harga satuan|Subtotal) \d+$/.test(label)||['Total nominal','Total belanja','Satuan','QTY / Jumlah'].includes(label))continue;
+   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;
+   if(/^Tagihan \d+$/.test(label)){dt.className='review-billing-heading';dd.className='review-billing-heading';}
+   summary.append(dt,dd);
+  }
+  return;
+ }
+
  const summary=document.getElementById('summary');summary.replaceChildren();const entries=submissionEntries(data);let group=null;
  const pair=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;summary.append(dt,dd);};
  const flush=()=>{if(!group)return;const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=group.label;dt.className='review-billing-heading';dd.className='review-billing-heading';dd.textContent=group.name;summary.append(dt,dd);
@@ -617,8 +628,8 @@ async function showReview() {
    const draft = await callBackend('portalAction',{action:'draft',id:portalDraftId,data,folderUrl:uploadedEvidence[0].folderUrl,uploadRequestId});
    Object.assign(data,draft.data);uploadedEvidence=draft.evidence;
    const box=document.getElementById('portalPricePreview');box.replaceChildren();
-   const heading=document.createElement('h3');heading.textContent='Nilai invoice';box.append(heading);
-   box.append(reviewTable(['No.','Objek / jasa','QTY','Satuan','Harga satuan','Subtotal'],draft.items.map((item,index)=>[index+1,item.description,item.qty,item.unit,item.price==null?'Tarif belum tersedia':rupiah(item.price),item.amount==null?'Menunggu admin':rupiah(item.amount)]),'Rincian nilai invoice'));
+   const heading=document.createElement('h3');heading.textContent='Rincian tagihan';box.append(heading);
+   box.append(reviewTable(['No.','Objek / jasa','QTY','Satuan','Harga satuan','Subtotal'],draft.items.map((item,index)=>[index+1,item.description,item.qty,item.unit,item.price==null?'Tarif belum tersedia':rupiah(item.price),item.amount==null?'Menunggu admin':rupiah(item.amount)]),'Rincian tagihan dan nilai invoice'));
    const total=document.createElement('strong');total.textContent=draft.total==null?'Tarif belum lengkap. Admin perlu menetapkan nilai sebelum persetujuan.':'Total: '+rupiah(draft.total);box.append(total);
    recordStatus.textContent='Draft tersimpan. Pilih Ajukan invoice untuk mengirimkannya ke review admin.';document.getElementById('status').textContent='';
   } catch(error){document.getElementById('status').textContent=error.message||'Draft belum tersimpan.';return;}
