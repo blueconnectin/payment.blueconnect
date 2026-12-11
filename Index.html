@@ -86,6 +86,18 @@ footer{font-size:14px}
 button.button-request-busy{cursor:progress;opacity:.85}
 .request-loading{display:none!important}
 @media(prefers-reduced-motion:reduce){.button-request-spinner{animation-duration:1.5s}}
+</style><style>
+#summary .review-billing-table{grid-column:1/-1;margin:0;padding:0 0 18px;min-width:0;width:100%}
+.review-table-wrap{max-width:100%;overflow-x:auto;margin:12px 0;border:1px solid #d6e5e1;border-radius:9px}
+.review-items-table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left}
+.review-items-table caption{text-align:left;font-size:13px;font-weight:650;padding:10px 12px;color:#087f73;background:#f2f9f6}
+.review-items-table th{background:#e7f3ef;font-weight:650;color:#17433f;white-space:nowrap}
+.review-items-table th,.review-items-table td{padding:11px 12px;border-bottom:1px solid #e1ece8;vertical-align:top}
+.review-items-table td{overflow-wrap:anywhere;min-width:70px}
+.review-items-table tr:last-child td{border-bottom:0}
+#portalPricePreview .review-items-table td:nth-last-child(-n+2){text-align:right;white-space:nowrap}
+#portalPricePreview>strong{display:block;text-align:right;padding:12px;background:#e7f3ef;border-radius:8px}
+@media(max-width:600px){.review-items-table{font-size:12px}.review-items-table th,.review-items-table td{padding:9px 10px}.review-table-wrap:focus-visible{outline:2px solid #087f73;outline-offset:2px}#portalPricePreview .review-items-table{min-width:590px}}
 </style></head>
 <body>
 
@@ -427,6 +439,23 @@ function submissionEntries(data) {
  for(const key of ['bank','accountNumber','accountOwner'])entries.push([labels[key],data[key]]);
  return entries;
 }
+function reviewTable(headers,rows,caption){
+ const wrap=document.createElement('div');wrap.className='review-table-wrap';wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label',caption);
+ const table=document.createElement('table');table.className='review-items-table';const cap=document.createElement('caption');cap.textContent=caption;table.append(cap);
+ const head=document.createElement('thead'),hr=document.createElement('tr');headers.forEach(label=>{const th=document.createElement('th');th.scope='col';th.textContent=label;hr.append(th);});head.append(hr);table.append(head);
+ const body=document.createElement('tbody');rows.forEach(values=>{const tr=document.createElement('tr');values.forEach(value=>{const td=document.createElement('td');td.textContent=value==null?'—':String(value);tr.append(td);});body.append(tr);});table.append(body);wrap.append(table);return wrap;
+}
+function renderReviewSummary(data){
+ const summary=document.getElementById('summary');summary.replaceChildren();const entries=submissionEntries(data);let group=null;
+ const pair=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;summary.append(dt,dd);};
+ const flush=()=>{if(!group)return;const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=group.label;dt.className='review-billing-heading';dd.className='review-billing-heading';dd.textContent=group.name;summary.append(dt,dd);
+ const detail=document.createElement('dd');detail.className='review-billing-table';const fields=group.fields,objects=fields.filter(([key])=>/^Nama (objek|barang) \d+$/.test(key));
+ if(objects.length){const goods=objects.some(([key])=>key.startsWith('Nama barang'));const rows=objects.map(([key,name])=>{const n=key.match(/\d+$/)[0],value=prefix=>fields.find(([label])=>label===prefix+' '+n)?.[1]||'—';return goods?[n,name,value('QTY'),value('Harga satuan'),value('Subtotal')]:[n,name,value('Nominal')];});detail.append(reviewTable(goods?['No.','Nama barang','QTY / satuan','Harga satuan','Subtotal']:['No.','Nama objek / barang','Nominal'],rows,group.label+' · '+group.name));}
+ const other=fields.filter(([key])=>!/^Nama (objek|barang) \d+$/.test(key)&&! /^(Nominal|QTY|Harga satuan|Subtotal) \d+$/.test(key));
+ if(other.length)detail.append(reviewTable(['Informasi','Detail'],other,'Informasi '+group.label.toLowerCase()));summary.append(detail);group=null;};
+ entries.forEach(([label,value])=>{if(/^Tagihan \d+$/.test(label)){flush();group={label,name:value,fields:[]};}else if(['Nama Bank','Nomor Rekening','Nama Pemilik Rekening'].includes(label)){flush();pair(label,value);}else if(group)group.fields.push([label,value]);else pair(label,value);});flush();
+}
+
 function whatsappMessage(data) {
  const entries = submissionEntries(data);
  const accountLabels = ['Nama Bank','Nomor Rekening','Nama Pemilik Rekening'];
@@ -589,7 +618,7 @@ async function showReview() {
    Object.assign(data,draft.data);uploadedEvidence=draft.evidence;
    const box=document.getElementById('portalPricePreview');box.replaceChildren();
    const heading=document.createElement('h3');heading.textContent='Nilai invoice';box.append(heading);
-   draft.items.forEach(item=>{const row=document.createElement('p');row.textContent=item.description+' · '+item.qty+' '+item.unit+' × '+(item.price==null?'Tarif belum tersedia':rupiah(item.price))+' = '+(item.amount==null?'Menunggu admin':rupiah(item.amount));box.append(row);});
+   box.append(reviewTable(['No.','Objek / jasa','QTY','Satuan','Harga satuan','Subtotal'],draft.items.map((item,index)=>[index+1,item.description,item.qty,item.unit,item.price==null?'Tarif belum tersedia':rupiah(item.price),item.amount==null?'Menunggu admin':rupiah(item.amount)]),'Rincian nilai invoice'));
    const total=document.createElement('strong');total.textContent=draft.total==null?'Tarif belum lengkap. Admin perlu menetapkan nilai sebelum persetujuan.':'Total: '+rupiah(draft.total);box.append(total);
    recordStatus.textContent='Draft tersimpan. Pilih Ajukan invoice untuk mengirimkannya ke review admin.';document.getElementById('status').textContent='';
   } catch(error){document.getElementById('status').textContent=error.message||'Draft belum tersimpan.';return;}
@@ -611,11 +640,8 @@ async function showReview() {
   }
   recordStatus.textContent = 'Catatan pengajuan sudah tersimpan. Pengiriman pesan tetap harus Anda lakukan di WhatsApp.';
  } else recordStatus.textContent = 'Pencatatan otomatis belum diaktifkan oleh admin. Data tetap disertakan dalam pesan WhatsApp.';
- const summary=document.getElementById('summary');summary.replaceChildren();
- for(const [label,value] of submissionEntries(data)) {
-  const dt=document.createElement('dt');dt.textContent=label;
-  const dd=document.createElement('dd');dd.textContent=value;if(/^Tagihan \d+$/.test(label)){dt.classList.add('review-billing-heading');dd.classList.add('review-billing-heading');}summary.append(dt,dd);
- }
+ renderReviewSummary(data);
+ const summary=document.getElementById('summary');
  const title = document.createElement('dt');title.textContent = 'Bukti pengajuan';
  const links = document.createElement('dd');
  const folderLink = document.createElement('a');folderLink.href = uploadedEvidence[0].folderUrl;folderLink.target = '_blank';folderLink.rel = 'noopener noreferrer';folderLink.textContent = 'Buka seluruh bukti (' + uploadedEvidence.length + ' file)';links.append(folderLink);summary.append(title,links);
