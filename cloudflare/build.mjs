@@ -34,11 +34,11 @@ await fs.mkdir('public/icons',{recursive:true});
 const source=await sharp('Payment_logo.png').trim({threshold:10}).png().toBuffer();
 for(const size of [180,192,512]){
  const logo=await sharp(source).resize(Math.round(size*.84),Math.round(size*.84),{fit:'inside'}).toBuffer();
- await sharp({create:{width:size,height:size,channels:4,background:'#ffffff'}}).composite([{input:logo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v2-'+size+'.png');
+ await sharp({create:{width:size,height:size,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite([{input:logo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v4-'+size+'.png');
 }
 const maskableLogo=await sharp(source).resize(348,348,{fit:'inside'}).toBuffer();
-await sharp({create:{width:512,height:512,channels:4,background:'#ffffff'}}).composite([{input:maskableLogo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v2-maskable-512.png');
-await sharp(source).resize({width:512,height:512,fit:'inside',withoutEnlargement:true}).png().toFile('public/icons/payment-logo-v2.png');
+await sharp({create:{width:512,height:512,channels:4,background:'#ffffff'}}).composite([{input:maskableLogo,gravity:'centre'}]).png().toFile('public/icons/payment-logo-v4-maskable-512.png');
+await sharp(source).resize({width:512,height:512,fit:'inside',withoutEnlargement:true}).png().toFile('public/icons/payment-logo-v4.png');
 
 // Transparent artwork is used inside the app; platform icons retain their safe canvas.
-await sharp('Payment_logo_transparent.png').trim({threshold:10}).resize({width:512,height:512,fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).png().toFile('public/icons/payment-logo-transparent-v3.png');
+await sharp('Payment_logo_transparent.png').trim({threshold:10}).resize({width:512,height:512,fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).png().toFile('public/icons/payment-logo-transparent-v4.png');
