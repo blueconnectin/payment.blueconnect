@@ -19,7 +19,7 @@ assert.equal(await page.locator('#applicantCreateInvoice').isVisible(),width>760
 assert.equal(await page.locator('#createNav').isVisible(),true);
 assert.equal(await page.locator('#filterApplicant').isVisible(),false);
 assert.match(await page.locator('#invoiceList').innerText(),/Menunggu review/);
-assert.equal(await page.locator('#invoiceList tbody tr').first().evaluate(node=>getComputedStyle(node).display),width<=760?'grid':'table-row');
+await page.waitForFunction(expected=>{const row=document.querySelector('#invoiceList tbody tr');return row&&getComputedStyle(row).display===expected;},width<=760?'grid':'table-row');
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'applicant list overflow at '+width);
 }
 await page.locator('#invoiceList [data-open="list1"]').click();
@@ -32,6 +32,7 @@ if(role!=='FINANCE'){
  assert.equal(href.pathname,role==='ADMIN'?'/628123456789':'/6289662406832');
  assert.match(href.searchParams.get('text'),/INV023/);
  assert.match(href.searchParams.get('text'),/570.000/);
+ if(width<=760){const sizes=await page.locator('.invoice-whatsapp,#invoiceActions>button').evaluateAll(nodes=>nodes.map(node=>({width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height,radius:getComputedStyle(node).borderRadius})));assert.ok(sizes.every(size=>Math.abs(size.width-sizes[0].width)<2&&Math.abs(size.height-sizes[0].height)<2&&size.radius===sizes[0].radius),'Mobile action button dimensions should match');}
  assert.equal(await contact.getAttribute('rel'),'noopener noreferrer');
 }
 await page.locator('.invoice-history-link').click();
