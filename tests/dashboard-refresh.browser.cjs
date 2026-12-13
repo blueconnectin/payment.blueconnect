@@ -41,9 +41,6 @@ if(role!=='FINANCE'){
  if(width<=760){const sizes=await page.locator('.invoice-whatsapp,#invoiceActions>button').evaluateAll(nodes=>nodes.map(node=>({width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height,radius:getComputedStyle(node).borderRadius})));assert.ok(sizes.every(size=>Math.abs(size.width-sizes[0].width)<2&&Math.abs(size.height-sizes[0].height)<2&&size.radius===sizes[0].radius),'Mobile action button dimensions should match: '+JSON.stringify(sizes));}
  assert.equal(await contact.getAttribute('rel'),'noopener noreferrer');
 }
-await page.locator('.invoice-history-link').click();
-assert.equal(await page.locator('#invoiceHistoryDialog').isVisible(),true);
-assert.match(await page.locator('#invoiceHistoryDialog').innerText(),/Pengajuan dikirim/);
-await page.locator('#invoiceHistoryDialog button').click();
+assert.equal(await page.locator('.invoice-history-link').count(),0);
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'detail overflow '+role+' '+width);
 assert.deepEqual(errors,[]);await page.close();console.log('PASS dashboard '+role+' '+width+'px');}}finally{await browser.close();}})().catch(error=>{console.error(error);process.exitCode=1;});
