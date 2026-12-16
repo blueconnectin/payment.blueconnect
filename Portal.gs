@@ -271,7 +271,7 @@ function portalDispatchRequest_(action,input,actor){
    else if(decision==='APPROVED'){
     if(!inv.priced||!inv.priceConfirmed)throw Error('Tarif dan nilai harus dikonfirmasi pemohon terlebih dahulu.');
     portalEnsureNumber_(inv);inv.status='APPROVED';inv.approvedAt=new Date().toISOString();inv.approvedBy=account.email;inv.dueAt=portalDueDate_(inv.approvedAt);inv.company=portalCompany_();
-    var pdf=portalCreatePdf_(inv);inv.pdfId=pdf.getId();inv.pdfTemplateVersion=16;inv.pdfPaymentStatus=inv.status;
+    var pdf=portalCreatePdf_(inv);inv.pdfId=pdf.getId();inv.pdfTemplateVersion=17;inv.pdfPaymentStatus=inv.status;
    } else throw Error('Keputusan tidak valid.');portalHistory_(inv,account,decision,note);
   } else if(action==='reprice'){
    if(!admin||inv.status!=='SUBMITTED')throw Error('Nilai tidak dapat diubah.');var reason=recordText_(input.note,'Catatan perubahan',1000);
@@ -287,7 +287,7 @@ function portalDispatchRequest_(action,input,actor){
    inv.payment={date:paymentDate,reference:reference,amount:inv.total,by:account.email,recordedAt:new Date().toISOString(),proof:proof};
    inv.status='PAID';portalHistory_(inv,account,'PAID',inv.payment.reference);
   } else if(action==='pdf'){
-   if(['APPROVED','PAID'].indexOf(inv.status)<0||!inv.pdfId)throw Error('PDF hanya tersedia setelah disetujui.');if((inv.pdfTemplateVersion!==16||inv.pdfPaymentStatus!==inv.status)){inv.company=inv.company||portalCompany_();var updatedPdf=portalCreatePdf_(inv);inv.pdfId=updatedPdf.getId();inv.pdfTemplateVersion=16;inv.pdfPaymentStatus=inv.status;portalPut_('Invoice',inv.id,inv);}var blob=DriveApp.getFileById(inv.pdfId).getBlob();return {name:inv.number.replace(/\//g,'-')+'.pdf',base64:Utilities.base64Encode(blob.getBytes())};
+   if(['APPROVED','PAID'].indexOf(inv.status)<0||!inv.pdfId)throw Error('PDF hanya tersedia setelah disetujui.');if((inv.pdfTemplateVersion!==17||inv.pdfPaymentStatus!==inv.status)){inv.company=inv.company||portalCompany_();var updatedPdf=portalCreatePdf_(inv);inv.pdfId=updatedPdf.getId();inv.pdfTemplateVersion=17;inv.pdfPaymentStatus=inv.status;portalPut_('Invoice',inv.id,inv);}var blob=DriveApp.getFileById(inv.pdfId).getBlob();return {name:inv.number.replace(/\//g,'-')+'.pdf',base64:Utilities.base64Encode(blob.getBytes())};
   } else throw Error('Aksi portal tidak dikenal.');
   try {portalPut_('Invoice',inv.id,inv);}catch(error){if(action==='review'&&inv.pdfId&&inv.status==='APPROVED'){try{DriveApp.getFileById(inv.pdfId).setTrashed(true);}catch(cleanup){}}throw error;}
   return inv;
@@ -2632,9 +2632,15 @@ var qrcode = function() {
 function portalAttachmentQrHtml_(inv){
  var files=(inv.evidence||[]).filter(function(f){return /^https:\/\/drive\.google\.com\//.test(f.url||'');});
  var folder=[inv.folderUrl||''].concat(files.map(function(f){return f.folderUrl||'';})).filter(function(url){return /^https:\/\/drive\.google\.com\/(?:drive\/)?(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]+/.test(url);})[0];
- var urls=folder?[folder]:files.map(function(f){return f.url;});
- if(!urls.length)return '';
- return '<table class="qr-attachments">'+urls.map(function(url){var code=qrcode(0,'M');code.addData(url,'Byte');code.make();return '<tr><td style="width:27mm"><img width="90" height="90" src="'+code.createDataURL(4,16)+'" alt="QR lampiran"></td><td><strong>Lampiran invoice</strong><p class="muted">Scan untuk membuka lampiran di Google Drive.</p></td></tr>';}).join('')+'</table>';
+ var entries=(folder?[folder]:files.map(function(f){return f.url;})).map(function(url){return {url:url,label:'Lampiran invoice',hint:'Scan untuk membuka lampiran di Google Drive.'};});
+ var proof=inv.status==='PAID'&&inv.payment&&inv.payment.proof;
+ if(proof){
+  var proofMatch=String(proof.url||'').match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$|\?)/);
+  var proofId=proofMatch?proofMatch[1]:(/^[A-Za-z0-9_-]+$/.test(proof.fileId||'')?proof.fileId:'');
+  if(proofId)entries.push({url:'https://drive.google.com/file/d/'+proofId+'/view',label:'Bukti pembayaran',hint:'Scan atau klik untuk membuka bukti transfer.'});
+ }
+ if(!entries.length)return '';
+ return '<table class="qr-attachments">'+entries.map(function(entry){var code=qrcode(0,'M');code.addData(entry.url,'Byte');code.make();return '<tr><td style="width:27mm"><a href="'+portalEscape_(entry.url)+'"><img width="90" height="90" src="'+code.createDataURL(4,16)+'" alt="QR '+portalEscape_(entry.label)+'"></a></td><td><strong>'+portalEscape_(entry.label)+'</strong><p class="muted">'+portalEscape_(entry.hint)+'</p>'+(entry.label==='Bukti pembayaran'?'<p><a href="'+portalEscape_(entry.url)+'">Buka bukti pembayaran</a></p>':'')+'</td></tr>';}).join('')+'</table>';
 }
 
 function portalDashboard_(account,input){
