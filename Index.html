@@ -119,6 +119,10 @@ dialog[open]::backdrop{animation:app-backdrop-enter .18s ease-out}
 </style><style id="invoice-item-motion">
 #reimbursementRows>.reimbursement-row,[data-additional-reimbursement-rows]>.reimbursement-row,#additionalItems>.additional-item,#evidenceList>.file-item{animation:app-item-enter .2s ease-out}
 @media(prefers-reduced-motion:reduce){#reimbursementRows>.reimbursement-row,[data-additional-reimbursement-rows]>.reimbursement-row,#additionalItems>.additional-item,#evidenceList>.file-item{animation:none}}
+</style><style>
+.manual-draft-button{display:block;width:100%;min-height:48px;margin-bottom:10px;border:1px solid #b9d6cc;background:#e9f4ef;color:#087f73}
+#reviewDialog .actions{flex-wrap:wrap}#reviewSaveDraft{min-height:44px}
+@media(max-width:700px){#reviewDialog .actions{flex-direction:column}#reviewDialog .actions>button{flex:auto;width:100%;min-height:48px}}
 </style></head>
 <body>
 
@@ -160,10 +164,10 @@ dialog[open]::backdrop{animation:app-backdrop-enter .18s ease-out}
 <div class="grid"><div><label for="bank">Nama Bank<span class="required" aria-hidden="true">*</span></label><input id="bank" name="bank" placeholder="Contoh: BCA, BRI, Mandiri" maxlength="80" required></div><div><label for="accountNumber">Nomor Rekening<span class="required" aria-hidden="true">*</span></label><input id="accountNumber" name="accountNumber" type="text" inputmode="numeric" pattern="[0-9]{1,40}" maxlength="40" title="Masukkan nomor rekening menggunakan angka saja, tanpa spasi atau tanda hubung." placeholder="Nomor rekening tanpa spasi" required></div><div class="full"><label for="accountOwner">Nama Pemilik Rekening<span class="required" aria-hidden="true">*</span></label><input id="accountOwner" name="accountOwner" placeholder="Nama sesuai rekening bank" maxlength="120" required></div></div>
 </section><div class="wizard-step-actions wizard-step-between"><button type="button" class="secondary" data-wizard-back="0">Kembali</button><button type="button" data-wizard-next="2">Lanjut</button></div><section id="uploadSection" class="form-block"><h2 class="section-title"><span class="section-number">03</span>Lampiran bukti pengajuan</h2><p class="hint" id="attachmentNotice">Pilih 1–10 file. Maksimal 5 MB per file, total 10 MB. JPG, PNG, WEBP, PDF, DOCX, atau XLSX.</p><p id="attachmentState" class="attachment-state" data-state="empty" role="status" aria-live="polite">Belum ada file dipilih.</p><label class="upload-zone" id="uploadZone" for="evidenceFiles"><span class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H5a4 4 0 0 1-.5-8A7 7 0 0 1 18 8a5 5 0 0 1 1 10h-2M12 21V11m-4 4 4-4 4 4"/></svg></span><span><strong>Pilih foto atau dokumen</strong><span class="drop-help"> atau seret file ke sini</span></span><small>JPG, PNG, WEBP, PDF, DOCX, XLSX · maksimal 10 file. Pilih lagi untuk menambah lampiran.</small><input type="file" id="evidenceFiles" multiple required accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx" aria-label="Foto atau dokumen bukti" aria-describedby="attachmentNotice"></label><ul id="evidenceList" class="file-list" aria-live="polite"></ul><div class="notice">Lampiran diunggah ke Google Drive saat Anda memeriksa pengajuan. Tautannya dimasukkan ke pesan WhatsApp. Admin memerlukan akses ke folder bukti.</div><div id="evidenceConnectionStatus" class="connection-status" role="status" aria-live="polite">Memeriksa koneksi penyimpanan bukti…</div><button id="retryEvidenceButton" class="secondary retry-evidence" type="button" hidden>Coba hubungkan kembali</button></section>
 <div class="submit-area"><div class="wizard-step-actions wizard-step-last"><button type="button" class="secondary" data-wizard-back="1">Kembali</button><span>Langkah terakhir · periksa sebelum diajukan</span></div><label class="check"><input type="checkbox" id="confirmation" required aria-describedby="attachmentNotice"><span id="confirmationText">Saya sudah memeriksa data rekening dan menyetujui penyimpanan bukti pengajuan di Google Drive.</span></label>
-<button id="reviewButton" class="primary" type="button" disabled><span id="reviewButtonLabel">Periksa pengajuan</span></button>
+<button id="saveDraftButton" class="secondary manual-draft-button" type="button" hidden>Simpan sebagai draft</button><button id="reviewButton" class="primary" type="button" disabled><span id="reviewButtonLabel">Periksa pengajuan</span></button>
 <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Bukti disimpan di Google Drive. Jika pencatatan otomatis aktif, data pengajuan dan rekening juga dicatat sebelum WhatsApp dibuka.</span></p><p id="status" class="status" role="status" aria-live="polite">Memuat formulir…</p>
 </div></form>
-<section id="reviewDialog" class="review-panel" aria-labelledby="reviewTitle" hidden><div class="review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg></div><h2 id="reviewTitle" tabindex="-1">Periksa pengajuan Anda</h2><p>Pastikan data berikut sudah benar sebelum membuka WhatsApp admin.</p><dl class="summary" id="summary"></dl><div class="notice"><div><strong id="reviewEvidenceTitle">Bukti pengajuan</strong><span id="reviewEvidenceText">Lampirkan bukti langsung di WhatsApp, lalu tekan Kirim.</span></div></div><section id="portalPricePreview" hidden></section><p id="recordStatus" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="editButton" class="secondary" type="button">Ubah data</button><button id="whatsappButton" class="primary" type="button">Kirim ke WhatsApp Admin ↗</button></div></section>
+<section id="reviewDialog" class="review-panel" aria-labelledby="reviewTitle" hidden><div class="review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg></div><h2 id="reviewTitle" tabindex="-1">Periksa pengajuan Anda</h2><p>Pastikan data berikut sudah benar sebelum membuka WhatsApp admin.</p><dl class="summary" id="summary"></dl><div class="notice"><div><strong id="reviewEvidenceTitle">Bukti pengajuan</strong><span id="reviewEvidenceText">Lampirkan bukti langsung di WhatsApp, lalu tekan Kirim.</span></div></div><section id="portalPricePreview" hidden></section><p id="recordStatus" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="editButton" class="secondary" type="button">Ubah data</button><button id="reviewSaveDraft" class="secondary" type="button" hidden>Simpan sebagai draft</button><button id="whatsappButton" class="primary" type="button">Kirim ke WhatsApp Admin ↗</button></div></section>
 <noscript><p class="notice">Aktifkan JavaScript pada browser untuk memeriksa pengajuan dan membuka WhatsApp.</p></noscript></section>
 </main><footer><span>© <span id="year"></span> PT Blue Connect Indonesia. All rights reserved.</span><span>Portal Pengajuan</span></footer>
 
@@ -599,19 +603,24 @@ function markEvidenceUploaded(files) {
  pending.forEach((item,index)=>{const label=item.querySelector('.file-info small');if(label&&files[index])label.textContent=(files[index].size/1024/1024).toFixed(2)+' MB · Tersimpan di Drive';});
 }
 function uploadToDrive(payload) {return callBackend('uploadEvidence',payload);}
-async function showReview() {
+async function showReview(options={}) {
+ const draftOnly=portalMode&&options.draftOnly===true;
  if (uploading) return;
- if (!evidenceReady) {document.getElementById('evidenceConnectionStatus').scrollIntoView({block:'center'});return;}
+
+ if (!evidenceReady&&(!draftOnly||evidenceInput.files.length)) {document.getElementById('evidenceConnectionStatus').scrollIntoView({block:'center'});return;}
  for (const key of ['applicant','bank','accountOwner']) {
   const input=form.elements[key];input.value=input.value.trim();input.setCustomValidity(input.value?'':'Kolom ini wajib diisi.');
  }
  validateRequestDetails();
- if(!validateFiles() || !form.reportValidity()) return;
+ if(draftOnly){
+  if(!portalDraftReady()){setDraftStatus('incomplete','Lengkapi data pengajuan dan rincian tagihan sebelum menyimpan draft.');document.getElementById('status').textContent='Lengkapi data pengajuan dan rincian tagihan sebelum menyimpan draft.';return;}
+  if(evidenceInput.files.length&&(!validateFiles()||!document.getElementById('confirmation').reportValidity()))return;
+ }else if(!validateFiles() || !form.reportValidity()) return;
  const files = Array.from(evidenceInput.files);
  const metadata = {applicant:form.elements.applicant.value.trim(),requestType:selectedRequestType(),requestDate:form.elements.requestDate.value};
  const metadataSnapshot = JSON.stringify(metadata);
  if (recordFinalized && uploadedFolderMetadata && metadataSnapshot !== uploadedFolderMetadata) {uploadedFiles = [];uploadRequestId = newRecordId();}
- if (driveUploadsEnabled && (files.length !== uploadedFiles.length || files.some((file,i) => file !== uploadedFiles[i]))) {
+ if (driveUploadsEnabled && files.length>0 && (files.length !== uploadedFiles.length || files.some((file,i) => file !== uploadedFiles[i]))) {
   uploading = true;
   form.setAttribute('aria-busy','true');
   document.getElementById('reviewButtonLabel').textContent = 'Mengunggah bukti…';
@@ -653,7 +662,8 @@ async function showReview() {
   uploading = true;controls.forEach(control => control.disabled = true);
   document.getElementById('status').textContent = 'Menyimpan draft invoice…';
   try {
-   const draft = await callBackend('portalAction',{action:'draft',id:portalDraftId,data,folderUrl:uploadedEvidence[0].folderUrl,uploadRequestId});
+   const draft = await callBackend('portalAction',{action:'draft',id:portalDraftId,data,folderUrl:uploadedEvidence[0]?.folderUrl||'',uploadRequestId});
+   lastDraftSnapshot=JSON.stringify(draft.data);try{localStorage.setItem('portal-active-draft-'+draft.owner,draft.id);}catch{}window.parent.postMessage({type:'invoice-draft-saved',id:draft.id},window.location.origin);
    Object.assign(data,draft.data);uploadedEvidence=draft.evidence;portalExistingEvidence=uploadedEvidence.length>0;selectedEvidenceFiles=[];uploadedFiles=[];evidenceInput.value='';evidenceInput.required=!portalExistingEvidence;const savedList=document.getElementById('evidenceList');savedList.replaceChildren();uploadedEvidence.forEach(file=>{const li=document.createElement('li');li.className='file-item';const name=document.createElement('strong');name.textContent=file.name;li.append(name);savedList.append(li);});
    const box=document.getElementById('portalPricePreview');box.replaceChildren();
    const heading=document.createElement('h3');heading.textContent='Rincian tagihan';box.append(heading);
@@ -662,6 +672,7 @@ async function showReview() {
    recordStatus.textContent='Draft tersimpan. Pilih Ajukan invoice untuk mengirimkannya ke review admin.';document.getElementById('status').textContent='';
   } catch(error){document.getElementById('status').textContent=error.message||'Draft belum tersimpan.';return;}
   finally{uploading=false;controls.forEach(control=>control.disabled=false);syncRequestCategory(false);}
+  if(draftOnly){const savedMessage='Draft berhasil disimpan. Anda dapat melanjutkannya dari Invoice saya.';setDraftStatus('saved',savedMessage);document.getElementById('status').textContent=savedMessage;recordStatus.textContent=savedMessage;return true;}
  } else if (recordingEnabled) {
   const snapshot = JSON.stringify({data,folderUrl:uploadedEvidence[0].folderUrl,fileCount:uploadedEvidence.length});
   if (snapshot !== lastSavedSnapshot) {
@@ -693,6 +704,16 @@ async function showReview() {
 // submit the form, even if another script or an unsupported feature interferes.
 form.addEventListener('submit',function (event) { event.preventDefault(); showReview(); });
 document.getElementById('reviewButton').addEventListener('click',showReview);
+let manualDraftSaving=false;
+async function saveDraftManually(){
+ if(!portalMode||manualDraftSaving||uploading)return;
+ manualDraftSaving=true;clearTimeout(draftSaveTimer);draftSavePending=false;
+ const buttons=[document.getElementById('saveDraftButton'),document.getElementById('reviewSaveDraft')];buttons.forEach(button=>{button.disabled=true;});
+ try{while(draftSaving)await new Promise(resolve=>setTimeout(resolve,50));await showReview({draftOnly:true});}
+ finally{manualDraftSaving=false;buttons.forEach(button=>{button.disabled=false;});}
+}
+document.getElementById('saveDraftButton').addEventListener('click',saveDraftManually);
+document.getElementById('reviewSaveDraft').addEventListener('click',saveDraftManually);
 function closeReview() {
  form.hidden = false;
  review.hidden = true;
@@ -729,6 +750,7 @@ function configureEvidence(config,reason) {
  if (config && config.portalAuthRequired && !config.portalEnabled) {form.hidden=true;document.getElementById('applicationRedirect').hidden=false;return;}
  if(config&&config.masterData)configureMaster(config.masterData);
  portalMode = !!(config && config.portalEnabled);
+ document.getElementById('saveDraftButton').hidden=!portalMode;document.getElementById('reviewSaveDraft').hidden=!portalMode;
  if(portalMode)setDraftStatus('incomplete','Lengkapi data wajib agar draf dapat tersimpan otomatis.');
  if (portalMode && config.profile) {
   const p=config.profile;
