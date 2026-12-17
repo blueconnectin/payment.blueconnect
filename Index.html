@@ -594,6 +594,10 @@ function backendRequest(method,payload) {
   return result;
  });
 }
+function markEvidenceUploaded(files) {
+ const pending=Array.from(form.querySelectorAll('#evidenceList .file-item')).filter(item=>item.querySelector('.remove-file'));
+ pending.forEach((item,index)=>{const label=item.querySelector('.file-info small');if(label&&files[index])label.textContent=(files[index].size/1024/1024).toFixed(2)+' MB · Tersimpan di Drive';});
+}
 function uploadToDrive(payload) {return callBackend('uploadEvidence',payload);}
 async function showReview() {
  if (uploading) return;
@@ -623,7 +627,7 @@ async function showReview() {
    if (!Array.isArray(uploadedEvidence) || (!appending&&uploadedEvidence.length !== files.length) || uploadedEvidence.some(file => !/^https:\/\/drive\.google\.com\//.test(file.url) || !/^https:\/\/drive\.google\.com\/drive\/folders\//.test(file.folderUrl || '') || file.folderUrl !== uploadedEvidence[0].folderUrl)) throw new Error('Tautan unggahan tidak valid. Silakan coba lagi.');
    uploadedFiles = files;
    uploadedFolderMetadata = metadataSnapshot;
-   form.querySelectorAll('#evidenceList .file-item:has(.remove-file) .file-info small').forEach((label,i) => {label.textContent = (files[i].size / 1024 / 1024).toFixed(2) + ' MB · Tersimpan di Drive';});
+   markEvidenceUploaded(files);
    setAttachmentStatus('saved',uploadedEvidence.length+' lampiran berhasil disimpan di Google Drive.');document.getElementById('status').textContent = '';
   } catch (error) {
    setAttachmentStatus('error','Unggah gagal · '+(error.message||'Silakan coba lagi.'));document.getElementById('status').textContent = error.message || 'Unggah gagal. Silakan coba lagi.';

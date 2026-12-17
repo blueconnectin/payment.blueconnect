@@ -46,3 +46,15 @@ test('button loading follows clicked controls, prevents duplicates, and releases
  const first=loading.begin('Memuat'),second=loading.begin('Memuat');assert.equal(nodes.requestLoadingLine.hidden,false);loading.end(first);assert.equal(nodes.requestLoadingLine.hidden,false);loading.end(second);assert.equal(nodes.requestLoadingLine.hidden,true);
  handlers.submit({submitter:button});button.disabled=true;const owned=loading.begin('Konfirmasi');loading.end(owned);assert.equal(button.disabled,true);
 });
+
+test('upload status works on browsers without has selectors and preserves existing evidence labels',async()=>{
+ const html=await fs.readFile('Index.html','utf8'),start=html.indexOf('function markEvidenceUploaded(files)'),end=html.indexOf('function uploadToDrive(',start);
+ assert.ok(start>=0&&end>start);
+ const saved={textContent:'Bukti sebelumnya · akan dipakai kembali'},first={textContent:'Siap diunggah'},second={textContent:'Siap diunggah'};
+ const row=(label,pending)=>({querySelector:selector=>selector==='.remove-file'?(pending?{}:null):selector==='.file-info small'?label:null});
+ const context={form:{querySelectorAll(selector){if(selector.includes(':has('))throw new SyntaxError('unsupported selector');assert.equal(selector,'#evidenceList .file-item');return [row(saved,false),row(first,true),row(second,true)];}}};
+ vm.runInNewContext(html.slice(start,end)+';globalThis.mark=markEvidenceUploaded;',context);
+ context.mark([{size:1024*1024},{size:2*1024*1024}]);
+ assert.equal(saved.textContent,'Bukti sebelumnya · akan dipakai kembali');assert.equal(first.textContent,'1.00 MB · Tersimpan di Drive');assert.equal(second.textContent,'2.00 MB · Tersimpan di Drive');
+ context.mark([]);
+});
