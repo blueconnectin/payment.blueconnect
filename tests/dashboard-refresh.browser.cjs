@@ -43,4 +43,16 @@ if(role!=='FINANCE'){
 }
 assert.equal(await page.locator('.invoice-history-link').count(),0);
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'detail overflow '+role+' '+width);
+if(role==='FINANCE'){
+ await page.locator('nav [data-page="profile"]').click();
+ assert.equal(await page.locator('#selfAccountPanel').isVisible(),true);
+ assert.equal(await page.locator('#passwordForm').isVisible(),true);
+ assert.equal(await page.locator('#logout').isVisible(),true);
+ assert.equal(await page.locator('#accountsPanel').isVisible(),false);
+ assert.equal(await page.locator('#profilePanel').isVisible(),false);
+ assert.equal(await page.locator('nav [data-page="profile"]').getAttribute('aria-current'),'page');
+ await page.reload();
+ await page.locator('#passwordForm').waitFor({state:'visible'});
+ assert.equal(await page.locator('#accountsPanel').isVisible(),false);
+}
 assert.deepEqual(errors,[]);await page.close();console.log('PASS dashboard '+role+' '+width+'px');}}finally{await browser.close();}})().catch(error=>{console.error(error);process.exitCode=1;});
