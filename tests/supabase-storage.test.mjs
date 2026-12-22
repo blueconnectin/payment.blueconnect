@@ -68,3 +68,29 @@ test('applicant summary URL has no raw angle brackets and transport failures hid
  const broken=setup(props,()=>{throw Error('Invalid argument: private-url');});
  assert.throws(()=>broken.context.portalSummaryRows_({id:'x',role:'PEMOHON'}),error=>error.message==='Database belum dapat dihubungi. Silakan coba kembali.');
 });
+
+test('record cache is request-local, defensive, and invalidated after successful writes',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://fntnevaoaqulwwvswvmy.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ let version=1;const {context,calls}=setup(props,(url,options)=>{if(options.method==='post')version=2;return {getResponseCode:()=>200,getContentText:()=>JSON.stringify([{payload:{id:'a',version}}])};});
+ context.portalWithinRequest_(()=>{
+  const account=context.portalGet_('Akun','a');account.version=99;
+  assert.equal(context.portalGet_('Akun','a').version,1);assert.equal(calls.length,1);
+  context.portalPut_('Akun','a',{id:'a',version:2});
+  assert.equal(context.portalGet_('Akun','a').version,2);
+ });
+ assert.equal(calls.length,3);
+ context.portalWithinRequest_(()=>context.portalGet_('Akun','a'));assert.equal(calls.length,4);
+});
+test('duplicate candidates filter same owner and active statuses with encoded URL and pagination',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://fntnevaoaqulwwvswvmy.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ let page=0;const {context,calls}=setup(props,url=>{
+  assert.equal(/[<>]/.test(url),false);
+  return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(Array.from({length:page++?1:500},(_,n)=>({record_key:String(n),payload:{id:String(n)}})))};
+ });
+ const rows=context.portalFilteredInvoiceRows_('&payload-%3E%3Eowner=eq.owner-1&payload-%3E%3Estatus=not.in.(DRAFT,REJECTED,DELETED)');
+ assert.equal(rows.length,501);
+ const query=new URL(calls[0].url).searchParams;
+ assert.equal(query.get('payload->>owner'),'eq.owner-1');
+ assert.equal(query.get('payload->>status'),'not.in.(DRAFT,REJECTED,DELETED)');
+ assert.match(calls[1].url,/offset=500/);
+});
