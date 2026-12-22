@@ -1,7 +1,7 @@
 
 function portalSummaryRows_(account){
  if(!portalSupabaseEnabled_())return portalRows_('Invoice');
- var rows=[],offset=0,page,filter=(!portalAdmin_(account)&&!portalFinance_(account))?'&payload->>owner=eq.'+encodeURIComponent(String(account.id)):'';
+ var rows=[],offset=0,page,filter=(!portalAdmin_(account)&&!portalFinance_(account))?'&payload-%3E%3Eowner=eq.'+encodeURIComponent(String(account.id)):'';
  do{
   page=portalSupabaseRequest_('get','select=record_key,payload&order=record_key.asc&limit=500&offset='+offset+filter,undefined,'portal_invoice_summaries');
   page.forEach(function(row){rows.push({key:row.record_key,value:row.payload});});offset+=page.length;
@@ -20,7 +20,7 @@ function portalSupabaseRequest_(method,query,payload,resource){
  if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url||'')||!secret)throw Error('Koneksi database belum dikonfigurasi.');
  var options={method:method,muteHttpExceptions:true,followRedirects:false,headers:{apikey:secret,Authorization:'Bearer '+secret,Prefer:'resolution=merge-duplicates,return=minimal'}};
  if(payload!==undefined){options.contentType='application/json';options.payload=JSON.stringify(payload);}
- var response=UrlFetchApp.fetch(url+'/rest/v1/'+resource+'?'+query,options),status=response.getResponseCode();
+ var response;try{response=UrlFetchApp.fetch(url+'/rest/v1/'+resource+'?'+query,options);}catch(error){throw Error('Database belum dapat dihubungi. Silakan coba kembali.');}var status=response.getResponseCode();
  if(status<200||status>=300)throw Error('Database tidak dapat diakses. Coba kembali.');
  return method==='get'?JSON.parse(response.getContentText()):null;
 }

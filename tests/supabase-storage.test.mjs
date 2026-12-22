@@ -51,10 +51,20 @@ test('summary uses compact view and filters applicant owner while preserving sta
  const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://fntnevaoaqulwwvswvmy.supabase.co',SUPABASE_SERVER_KEY:'test'};
  const {context,calls}=setup(props,()=>({getResponseCode:()=>200,getContentText:()=>'[]'}));
  context.portalSummaryRows_({id:'owner&x',role:'PEMOHON'});
- assert.match(calls[0].url,/portal_invoice_summaries/);assert.match(calls[0].url,/payload->>owner=eq.owner%26x/);
+ assert.match(calls[0].url,/portal_invoice_summaries/);assert.match(calls[0].url,/payload-%3E%3Eowner=eq.owner%26x/);
  context.portalSummaryRows_({id:'admin',role:'ADMIN'});
  assert.equal(calls[1].url.includes('owner=eq.'),false);
  context.portalSummaryRows_({id:'finance',role:'FINANCE'});
  assert.equal(calls[2].url.includes('owner=eq.'),false);
  assert.throws(()=>context.portalSupabaseRequest_('get','',undefined,'other'));
+});
+
+test('applicant summary URL has no raw angle brackets and transport failures hide URLs',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://fntnevaoaqulwwvswvmy.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ const {context,calls}=setup(props,(url)=>{assert.equal(/[<>]/.test(url),false);return {getResponseCode:()=>200,getContentText:()=>'[]'};});
+ context.portalSummaryRows_({id:'05a00a2c-9a10-4316-ab93-d0cd625b8c84',role:'PEMOHON'});
+ const parsed=new URL(calls[0].url);
+ assert.equal(parsed.searchParams.get('payload->>owner'),'eq.05a00a2c-9a10-4316-ab93-d0cd625b8c84');
+ const broken=setup(props,()=>{throw Error('Invalid argument: private-url');});
+ assert.throws(()=>broken.context.portalSummaryRows_({id:'x',role:'PEMOHON'}),error=>error.message==='Database belum dapat dihubungi. Silakan coba kembali.');
 });
