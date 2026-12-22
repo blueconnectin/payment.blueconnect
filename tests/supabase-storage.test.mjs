@@ -46,3 +46,15 @@ test('master rows fetched once per request, copied defensively and invalidated o
  context.portalWithinRequest_(()=>context.portalRows_('Master'));
  assert.equal(calls.length,4);
 });
+
+test('summary uses compact view and filters applicant owner while preserving staff reads',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://fntnevaoaqulwwvswvmy.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ const {context,calls}=setup(props,()=>({getResponseCode:()=>200,getContentText:()=>'[]'}));
+ context.portalSummaryRows_({id:'owner&x',role:'PEMOHON'});
+ assert.match(calls[0].url,/portal_invoice_summaries/);assert.match(calls[0].url,/payload->>owner=eq.owner%26x/);
+ context.portalSummaryRows_({id:'admin',role:'ADMIN'});
+ assert.equal(calls[1].url.includes('owner=eq.'),false);
+ context.portalSummaryRows_({id:'finance',role:'FINANCE'});
+ assert.equal(calls[2].url.includes('owner=eq.'),false);
+ assert.throws(()=>context.portalSupabaseRequest_('get','',undefined,'other'));
+});

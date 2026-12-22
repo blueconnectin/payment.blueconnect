@@ -1,15 +1,26 @@
+
+function portalSummaryRows_(account){
+ if(!portalSupabaseEnabled_())return portalRows_('Invoice');
+ var rows=[],offset=0,page,filter=(!portalAdmin_(account)&&!portalFinance_(account))?'&payload->>owner=eq.'+encodeURIComponent(String(account.id)):'';
+ do{
+  page=portalSupabaseRequest_('get','select=record_key,payload&order=record_key.asc&limit=500&offset='+offset+filter,undefined,'portal_invoice_summaries');
+  page.forEach(function(row){rows.push({key:row.record_key,value:row.payload});});offset+=page.length;
+ }while(page.length===500);
+ return rows;
+}
 // Candidate adapter. Loaded through Portal.gs only when explicitly configured.
 function portalSupabaseEnabled_(){
  var mode=PropertiesService.getScriptProperties().getProperty('PORTAL_STORAGE')||'sheets';
  if(mode!=='sheets'&&mode!=='supabase')throw Error('Konfigurasi penyimpanan tidak valid.');
  return mode==='supabase';
 }
-function portalSupabaseRequest_(method,query,payload){
+function portalSupabaseRequest_(method,query,payload,resource){
+ resource=resource||"portal_records";if(["portal_records","portal_invoice_summaries"].indexOf(resource)<0)throw Error("Tabel tidak valid.");
  var props=PropertiesService.getScriptProperties(),url=props.getProperty('SUPABASE_URL'),secret=props.getProperty('SUPABASE_SERVER_KEY');
  if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url||'')||!secret)throw Error('Koneksi database belum dikonfigurasi.');
  var options={method:method,muteHttpExceptions:true,followRedirects:false,headers:{apikey:secret,Authorization:'Bearer '+secret,Prefer:'resolution=merge-duplicates,return=minimal'}};
  if(payload!==undefined){options.contentType='application/json';options.payload=JSON.stringify(payload);}
- var response=UrlFetchApp.fetch(url+'/rest/v1/portal_records?'+query,options),status=response.getResponseCode();
+ var response=UrlFetchApp.fetch(url+'/rest/v1/'+resource+'?'+query,options),status=response.getResponseCode();
  if(status<200||status>=300)throw Error('Database tidak dapat diakses. Coba kembali.');
  return method==='get'?JSON.parse(response.getContentText()):null;
 }
@@ -236,7 +247,7 @@ function portalDispatchRequest_(action,input,actor){
    if(!work||(t.category!==undefined&&t.category!==work.category)||work.name==='Reimburst'||portalMasterNames_('project',true).indexOf(t.projectType)<0||!master.some(function(e){return e.kind==='unit'&&e.name===t.unit&&e.active&&(work.category!=='Projek'||e.projectUnit);})||!Number.isSafeInteger(Number(t.price))||Number(t.price)<=0)throw Error('Tarif tidak valid. Pilih proyek, pekerjaan, dan satuan aktif.');
    t={projectType:t.projectType,category:work.category,type:recordText_(t.type,'Jenis pekerjaan',80),unit:t.unit,price:Number(t.price),updatedBy:account.email,updatedAt:new Date().toISOString()};portalPut_('Tarif',JSON.stringify([t.projectType,t.type,t.unit]),t);if(work.category==='Non Projek'&&work.unit!==t.unit)portalSaveMaster_({entry:{kind:'work',name:work.name,category:work.category,active:work.active,unit:t.unit}},account);return t;
   }
-  if(action==='list')return portalRows_('Invoice').map(function(r){return r.value;}).filter(function(i){return i.status!=='DELETED'&&!i.applicantDeletedAt&&!i.applicantDeletePendingAt&&!((admin||portalFinance_(account))&&i.adminHiddenAt)&&(!admin||i.status!=='DRAFT')&&(admin||(portalFinance_(account)&&i.status!=='DRAFT')||i.owner===account.id);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,category:i.data.requestCategory,requestDate:i.data.requestDate,projectType:i.data.projectType,paymentDate:i.payment&&i.payment.date||'',dueDate:portalInvoiceDueDate_(i),status:i.status,total:i.total,updatedAt:i.updatedAt,noticeAction:i.applicantNotice&&i.applicantNotice.action||'',noticeNote:i.applicantNotice&&i.applicantNotice.note||'',noticeDismissed:!!(i.applicantNotice&&i.applicantNotice.dismissed)};}).sort(function(a,b){return b.updatedAt.localeCompare(a.updatedAt);});
+  if(action==='list')return portalSummaryRows_(account).map(function(r){return r.value;}).filter(function(i){return i.status!=='DELETED'&&!i.applicantDeletedAt&&!i.applicantDeletePendingAt&&!((admin||portalFinance_(account))&&i.adminHiddenAt)&&(!admin||i.status!=='DRAFT')&&(admin||(portalFinance_(account)&&i.status!=='DRAFT')||i.owner===account.id);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,category:i.data.requestCategory,requestDate:i.data.requestDate,projectType:i.data.projectType,paymentDate:i.payment&&i.payment.date||'',dueDate:portalInvoiceDueDate_(i),status:i.status,total:i.total,updatedAt:i.updatedAt,noticeAction:i.applicantNotice&&i.applicantNotice.action||'',noticeNote:i.applicantNotice&&i.applicantNotice.note||'',noticeDismissed:!!(i.applicantNotice&&i.applicantNotice.dismissed)};}).sort(function(a,b){return b.updatedAt.localeCompare(a.updatedAt);});
   if(action==='notices'){if(!admin)throw Error('Hanya Admin yang dapat melihat pemberitahuan.');return portalRows_('Invoice').map(function(r){return r.value;}).filter(function(i){return !!(i.applicantNotice&&i.applicantNotice.pending);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,action:i.applicantNotice.action,at:i.applicantNotice.at,status:i.status,deleted:!!i.applicantDeletedAt};}).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}
   if(action==='archive'){if(!admin)throw Error('Hanya Admin yang dapat melihat arsip.');return portalRows_('Invoice').map(function(row){return row.value;}).filter(function(i){return i.status==='DELETED'||!!i.adminHiddenAt||!!i.applicantDeletedAt;}).map(function(i){var event=(i.history||[]).filter(function(h){return h.action==='DELETE'||h.action==='ADMIN_HIDE';}).pop();return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,total:i.total,previousStatus:i.status==='DELETED'?i.previousStatus:i.status,deletedAt:i.deletedAt||i.adminHiddenAt||i.applicantDeletedAt,deletedBy:i.deletedBy||i.adminHiddenBy||i.applicantDeletedBy,reason:event?event.note:''};}).sort(function(a,b){return String(b.deletedAt).localeCompare(String(a.deletedAt));});}
   if(action==='restore'){if(!admin)throw Error('Hanya Admin yang dapat memulihkan invoice.');var archived=portalGet_('Invoice',input.id);if(!archived||!(archived.status==='DELETED'||archived.adminHiddenAt||archived.applicantDeletedAt)||['DRAFT','SUBMITTED','REVISION','CONFIRMATION','APPROVED','REJECTED','PAID'].indexOf(archived.status==='DELETED'?archived.previousStatus:archived.status)<0)throw Error('Invoice arsip tidak ditemukan.');var restoreNote=recordText_(input.note,'Alasan pemulihan',1000);if(archived.status==='DELETED')archived.status=archived.previousStatus;delete archived.adminHiddenAt;delete archived.adminHiddenBy;delete archived.adminHideReason;delete archived.applicantDeletedAt;delete archived.applicantDeletedBy;delete archived.applicantDeletePendingAt;portalHistory_(archived,account,'RESTORE',restoreNote);portalPut_('Invoice',archived.id,archived);return {id:archived.id,status:archived.status};}
@@ -2680,7 +2691,7 @@ function portalAttachmentQrHtml_(inv){
 }
 
 function portalDashboard_(account,input){
- var invoiceRows=portalRows_('Invoice');
+ var invoiceRows=portalSummaryRows_(account);
  var months=[1,6,12].indexOf(Number(input.months))>=0?Number(input.months):12,project=['FTTH','FWA'].indexOf(input.project)>=0?input.project:'',today=Utilities.formatDate(new Date(),'Asia/Jakarta','yyyy-MM-dd'),base=today.slice(0,7),parts=base.split('-'),buckets=[];
  for(var n=months-1;n>=0;n--){var d=new Date(Date.UTC(Number(parts[0]),Number(parts[1])-1-n,1));buckets.push({month:d.toISOString().slice(0,7),submitted:0,paid:0,outstanding:0,count:0});}
  var first=buckets[0].month+'-01',last=today,byMonth={};buckets.forEach(function(b){byMonth[b.month]=b;});
