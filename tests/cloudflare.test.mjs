@@ -23,3 +23,19 @@ test('signed submissions API reaches the record handler',async()=>{const b=backe
 test('signed folder-name update reaches the owner-validated handler',async()=>{const b=backend();b.context.updateEvidenceFolder_=input=>({folderUrl:input.folderUrl});const input={requestId:'test-session',folderUrl:'https://drive.google.com/drive/folders/test',metadata:{applicant:'Dani',requestType:'Sales',requestDate:'2026-10-31'}};const response=await handle(new Request(origin+'/api/evidence-folder',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(input)}),env,b.fetch);assert.equal(response.status,200);assert.deepEqual(await response.json(),{folderUrl:input.folderUrl})});
 
 test('embedded request form uses canonical assets without redirecting to the frame-blocked portal',async()=>{const {sessionCookie}=await import('../cloudflare/auth.mjs');const authEnv={...env,PORTAL_ENABLED:'true',AUTH_SECRET:'synthetic-session-secret-at-least-32-characters'},cookie=await sessionCookie({id:'applicant',email:'applicant@example.com',name:'Applicant'},authEnv),seen=[];authEnv.ASSETS={fetch:async request=>{const path=new URL(request.url).pathname;seen.push(path);if(path==='/index.html')return Response.redirect(origin+'/',307);if(path==='/portal.html')return Response.redirect(origin+'/portal',307);return new Response(path==='/'?'request form':'portal',{headers:{'X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'"}});}};const backend=async()=>Response.json({ok:true,data:{id:'applicant',role:'PEMOHON',profile:{name:'Applicant'}}});const response=await handle(new Request(origin+'/request-form',{headers:{cookie}}),authEnv,backend);assert.equal(response.status,200);assert.equal(response.headers.get('location'),null);assert.equal(await response.text(),'request form');assert.equal(response.headers.get('X-Frame-Options'),'SAMEORIGIN');assert.match(response.headers.get('Content-Security-Policy'),/frame-ancestors 'self'/);assert.ok(!response.headers.get('Content-Security-Policy').includes("frame-ancestors 'none'"));const portal=await handle(new Request(origin+'/'),authEnv,backend);assert.equal(portal.status,200);assert.equal(await portal.text(),'portal');assert.equal(portal.headers.get('X-Frame-Options'),'DENY');assert.deepEqual(seen,['/','/portal']);const unauthenticated=await handle(new Request(origin+'/request-form'),authEnv,backend);assert.equal(unauthenticated.status,401);const denied=await handle(new Request(origin+'/request-form',{headers:{cookie}}),authEnv,async()=>Response.json({ok:true,data:{role:'ADMIN',profile:{name:'Admin'}}}));assert.equal(denied.status,403);});
+
+test('API timing contains only numeric durations and call count and preserves response semantics',async()=>{
+ const response=await handle(new Request(origin+'/api/auth/config'),{...env,PORTAL_ENABLED:'true',AUTH_SECRET:secret},async()=>{throw Error('Unexpected upstream call');});
+ assert.equal(response.status,200);
+ const timing=response.headers.get('Server-Timing');
+ assert.match(timing,/total;dur=\d/);
+ assert.match(timing,/backend_calls;desc="0"/);
+ assert.equal(timing.includes(secret),false);
+ assert.equal(response.headers.get('Cache-Control'),'no-store');
+ assert.equal((await response.json()).method,'password');
+});
+test('asset responses are not modified with API timing',async()=>{
+ const response=await handle(new Request(origin+'/logo.png'),env);
+ assert.equal(response.headers.get('Server-Timing'),null);
+ assert.equal(await response.text(),'form');
+});

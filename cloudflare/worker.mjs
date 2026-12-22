@@ -22,9 +22,22 @@ export async function signedEnvelope(payload,secret) {
   return {timestamp,nonce,payload,signature:Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,'0')).join('')};
 }
 export async function handle(request,env,fetchUpstream=fetch) {
+  const started=performance.now(),timing={calls:0,backendMs:0,maxMs:0};
+  const response=await handleRequest(request,env,fetchUpstream,timing);
+  if(!new URL(request.url).pathname.startsWith('/api/'))return response;
+  const total=Math.max(0,performance.now()-started),headers=new Headers(response.headers);
+  headers.set('Server-Timing','total;dur='+total.toFixed(1)+', backend;dur='+timing.backendMs.toFixed(1)+', backend_max;dur='+timing.maxMs.toFixed(1)+', backend_calls;desc="'+timing.calls+'"');
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+}
+async function handleRequest(request,env,fetchUpstream,timing) {
   const url=new URL(request.url);
   const route=url.pathname.replace(/\/{2,}/g,'/').replace(/\/+$/,'');
   async function bridge(action,input,actor) {
+    const started=performance.now();timing.calls++;
+    try{return await bridgeRequest(action,input,actor);}
+    finally{const elapsed=Math.max(0,performance.now()-started);timing.backendMs+=elapsed;timing.maxMs=Math.max(timing.maxMs,elapsed);}
+  }
+  async function bridgeRequest(action,input,actor) {
     if (!env.BRIDGE_SECRET || env.BRIDGE_SECRET.length < 32) throw Error('Koneksi server belum dikonfigurasi.');
     const target=new URL(env.APPS_SCRIPT_URL);
     if(target.origin!=='https://script.google.com'||!/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(target.pathname))throw Error('Tujuan server tidak valid.');
