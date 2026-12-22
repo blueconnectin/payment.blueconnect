@@ -30,3 +30,19 @@ test('pagination reads beyond 500 records',()=>{
  let count=0;const {context}=setup(props,()=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify(Array.from({length:count++?1:500},(_,i)=>({record_key:String(i),payload:{i}})))}));
  assert.equal(context.portalRows_('Invoice').length,501);assert.equal(count,2);
 });
+
+test('master rows fetched once per request, copied defensively and invalidated on write',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://fntnevaoaqulwwvswvmy.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ let version=1;
+ const {context,calls}=setup(props,(url,options)=>{if(options.method==='post')version=2;return {getResponseCode:()=>200,getContentText:()=>JSON.stringify([{record_key:'m',payload:{version}}])};});
+ context.portalWithinRequest_(()=>{
+   const first=context.portalRows_('Master');first[0].value.version=999;
+   assert.equal(context.portalRows_('Master')[0].value.version,1);
+   assert.equal(calls.length,1);
+   context.portalPut_('Master','m',{version:2});
+   assert.equal(context.portalRows_('Master')[0].value.version,2);
+ });
+ assert.equal(calls.length,3);
+ context.portalWithinRequest_(()=>context.portalRows_('Master'));
+ assert.equal(calls.length,4);
+});

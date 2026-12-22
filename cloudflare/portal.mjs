@@ -47,7 +47,7 @@ export async function portalRoute(request,env,bridge){
     account=await bridge('portalAuth',{action:'register',email,name:'Admin Proyek',...await hashPassword(input.password,env.AUTH_SECRET)});
    } else if(!account||account.disabled||!await verifyPassword(input.password,account,env.AUTH_SECRET)){await throttle('failure');return json({error:'Email atau password tidak sesuai.'},401);}
    const cookie=await sessionCookie(account,env),actor=await readSession(new Request(request.url,{headers:{cookie:cookie.split(';')[0]}}),env);
-   const me=await bridge('portal',{action:'me'},actor);await throttle('success');return json(me,200,cookie);
+   const [me]=await Promise.all([bridge('portal',{action:'me'},actor),throttle('success')]);return json(me,200,cookie);
   }catch(error){if(throttleKeys&&route==='/api/auth/register')await throttle('failure').catch(()=>{});return json({error:error.message || 'Login belum berhasil.'},400);}
  }
  if(route==='/api/accounts'){
