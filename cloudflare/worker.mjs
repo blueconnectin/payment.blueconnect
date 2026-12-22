@@ -74,7 +74,12 @@ async function handleRequest(request,env,fetchUpstream,timing) {
   try{target=new URL(env.APPS_SCRIPT_URL);}catch{return json({error:'Tujuan Apps Script belum dikonfigurasi.'},503);}
   if(target.origin!=='https://script.google.com' || !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(target.pathname))return json({error:'Tujuan Apps Script tidak valid.'},503);
   let payload;
-  if(isConfig)payload=JSON.stringify({action:'config',actor});
+  if(isConfig){
+    const invoiceId=url.searchParams.get('invoice')||'';
+    if(invoiceId&&!/^[A-Za-z0-9-]{1,100}$/.test(invoiceId))return json({error:'ID invoice tidak valid.'},400);
+    if(invoiceId&&!actor)return json({error:'Silakan masuk terlebih dahulu.'},401);
+    payload=JSON.stringify({action:'config',actor,input:invoiceId?{invoiceId}:{}});
+  }
   else {
     if(!(request.headers.get('content-type')||'').toLowerCase().startsWith('application/json'))return json({error:'Format permintaan harus JSON.'},415);
     try {

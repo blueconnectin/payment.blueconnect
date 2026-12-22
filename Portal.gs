@@ -1,3 +1,9 @@
+function portalEditableDraft_(id,account){
+ if(portalRole_(account)!=='PEMOHON')throw Error('Hanya Pemohon yang dapat mengubah draft.');
+ var invoice=portalOwn_(account,portalGet_('Invoice',id));
+ if(invoice.owner!==account.id||['DRAFT','REVISION'].indexOf(invoice.status)<0)throw Error('Invoice tidak tersedia untuk diedit.');
+ return JSON.parse(JSON.stringify(invoice));
+}
 
 function portalFilteredInvoiceRows_(filter){
  if(!portalSupabaseEnabled_())return portalRows_('Invoice');
@@ -297,6 +303,7 @@ function portalDispatchRequest_(action,input,actor){
    portalPrice_(invoice);invoice.priceConfirmed=false;if(draftChanged)portalHistory_(invoice,account,'SAVE_DRAFT');portalPut_('Invoice',invoice.id,invoice);return invoice;
   }
   var inv=portalOwn_(account,portalGet_('Invoice',input.id));
+  if(action==='get'&&input.forEdit===true)return portalEditableDraft_(input.id,account);
   if(action==='get'){var view=JSON.parse(JSON.stringify(inv));view.company=view.company||portalCompany_();view.dueAt=portalInvoiceDueDate_(view);view.displayDetails=portalDetailLines_(inv.data);view.duplicates=portalDuplicates_(inv,account);return view;}
   if(action==='editValues'){
    if(!admin)throw Error('Hanya Admin yang dapat mengubah nilai invoice.');if(['APPROVED','PAID'].indexOf(inv.status)>=0)throw Error('Nilai invoice yang telah disetujui tidak dapat diubah.');var reason=recordText_(input.note,'Alasan perubahan nilai',1000);

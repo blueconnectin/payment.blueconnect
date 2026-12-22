@@ -109,3 +109,15 @@ test('paid invoice PDF includes separate private payment-proof QR and refreshes 
  const legacy=JSON.parse(JSON.stringify(paid));delete legacy.payment.proof;assert.ok(!f.ctx.portalAttachmentQrHtml_(legacy).includes('Bukti pembayaran'));
  const invalid=JSON.parse(JSON.stringify(paid));invalid.payment.proof={url:'https://evil.example/transfer.pdf'};assert.ok(!f.ctx.portalAttachmentQrHtml_(invalid).includes('evil.example'));
 });
+
+test('draft edit bootstrap returns owner data without duplicate scans and rejects other owners and statuses',()=>{
+ const f=fixture();f.rate();const draft=f.ctx.portalDispatch_('draft',f.input(),f.a);
+ f.ctx.portalDuplicates_=()=>{throw Error('Unexpected duplicate scan while editing');};
+ const editable=f.ctx.portalDispatch_('get',{id:draft.id,forEdit:true},f.a);
+ assert.equal(editable.id,draft.id);assert.equal(editable.total,draft.total);
+ assert.equal(editable.duplicates,undefined);
+ assert.throws(()=>f.ctx.portalDispatch_('get',{id:draft.id,forEdit:true},f.b),/tidak ditemukan/);
+ assert.throws(()=>f.ctx.portalEditableDraft_(draft.id,{...f.a,role:'ADMIN'}),/Hanya Pemohon/);
+ f.ctx.portalWithinRequest_(()=>{const value=f.ctx.portalGet_('Invoice',draft.id);value.status='SUBMITTED';f.ctx.portalPut_('Invoice',draft.id,value);});
+ assert.throws(()=>f.ctx.portalDispatch_('get',{id:draft.id,forEdit:true},f.a),/tidak tersedia untuk diedit/);
+});

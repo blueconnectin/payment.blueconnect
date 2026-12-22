@@ -599,7 +599,7 @@ function backendRequest(method,payload) {
   });
  }
  const isConfig = method === 'getEvidenceConfiguration';
- return fetch(isConfig ? '/api/config' : (method === 'portalAction' ? '/api/portal' : (method === 'saveSubmissionRecord' ? '/api/submissions' : (method === 'updateEvidenceFolder' ? '/api/evidence-folder' : '/api/evidence'))),{
+ return fetch(isConfig ? '/api/config'+(new URLSearchParams(location.search).get('invoice')?'?invoice='+encodeURIComponent(new URLSearchParams(location.search).get('invoice')):'') : (method === 'portalAction' ? '/api/portal' : (method === 'saveSubmissionRecord' ? '/api/submissions' : (method === 'updateEvidenceFolder' ? '/api/evidence-folder' : '/api/evidence'))),{
   method:isConfig ? 'GET' : 'POST',
   headers:isConfig ? {} : {'Content-Type':'application/json'},
   body:isConfig ? undefined : JSON.stringify(payload),
@@ -772,7 +772,7 @@ function configureEvidence(config,reason) {
   document.getElementById('whatsappButton').textContent='Ajukan invoice';
   document.getElementById('reviewEvidenceTitle').textContent='Bukti pendukung invoice';
   document.getElementById('portalPricePreview').hidden=false;
-  if (!portalDraftLoaded) {portalDraftLoaded=true;const id=new URLSearchParams(location.search).get('invoice');if(id) loadPortalDraft(id).catch(error=>{document.getElementById('status').textContent=error.message;});}
+  if (!portalDraftLoaded) {portalDraftLoaded=true;const id=new URLSearchParams(location.search).get('invoice');if(id) loadPortalDraft(id,config.draft).catch(error=>{document.getElementById('status').textContent=error.message;});}
  }
  evidenceReady = !!(config && config.enabled);
  recordingEnabled = !!(config && config.recordingEnabled);
@@ -788,8 +788,9 @@ function configureEvidence(config,reason) {
  updateProgress();
  setWizardStep(activeWizardStep,false);
 }
-async function loadPortalDraft(id) {
- const invoice=await callBackend('portalAction',{action:'get',id});
+async function loadPortalDraft(id,initialDraft) {
+ const invoice=initialDraft||await callBackend('portalAction',{action:'get',id,forEdit:true});
+ if(invoice.id!==id)throw new Error('Data draft tidak sesuai. Silakan muat ulang.');
  if (!['DRAFT','REVISION'].includes(invoice.status)) throw new Error('Invoice tidak tersedia untuk diedit.');
  portalDraftId=invoice.id;const data=invoice.data;savedServiceSelection={project:data.projectType,types:[data.requestType,...(data.additionalItems||[]).map(item=>item.type)]};
  for(const name of ['projectType','requestCategory']){const input=form.querySelector('[name="'+name+'"][value="'+data[name]+'"]');if(input)input.checked=true;}

@@ -194,9 +194,10 @@ function doPost(event) {
       if (payload.input.metadata) payload.input.metadata.applicant = actor.profile.name;
     }
     if (payload.action === 'config') {
+      if(payload.input&&payload.input.invoiceId&&!actor)throw Error('Silakan masuk kembali.');
       var config = getEvidenceConfiguration();
       config.portalAuthRequired = PropertiesService.getScriptProperties().getProperty('PORTAL_AUTH_REQUIRED') === 'true';
-      if (actor) {config.portalEnabled=true;config.profile=actor.profile;config.recordingEnabled=false;config.masterData=portalMaster_();}
+      if (actor) {config.portalEnabled=true;config.profile=actor.profile;config.recordingEnabled=false;config.masterData=portalMaster_();if(payload.input&&payload.input.invoiceId)config.draft=portalEditableDraft_(payload.input.invoiceId,actor);}
       response = {ok:true,data:config};
     }
     else if (payload.action === 'upload') response = {ok:true,data:payload.input.invoiceId?portalDispatch_('appendEvidence',{id:payload.input.invoiceId,requestId:payload.input.requestId,files:payload.input.files},payload.actor):uploadEvidence_(payload.input)};
