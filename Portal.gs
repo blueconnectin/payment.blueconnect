@@ -1,12 +1,48 @@
+// Candidate adapter. Loaded through Portal.gs only when explicitly configured.
+function portalSupabaseEnabled_(){
+ var mode=PropertiesService.getScriptProperties().getProperty('PORTAL_STORAGE')||'sheets';
+ if(mode!=='sheets'&&mode!=='supabase')throw Error('Konfigurasi penyimpanan tidak valid.');
+ return mode==='supabase';
+}
+function portalSupabaseRequest_(method,query,payload){
+ var props=PropertiesService.getScriptProperties(),url=props.getProperty('SUPABASE_URL'),secret=props.getProperty('SUPABASE_SERVER_KEY');
+ if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url||'')||!secret)throw Error('Koneksi database belum dikonfigurasi.');
+ var options={method:method,muteHttpExceptions:true,followRedirects:false,headers:{apikey:secret,Authorization:'Bearer '+secret,Prefer:'resolution=merge-duplicates,return=minimal'}};
+ if(payload!==undefined){options.contentType='application/json';options.payload=JSON.stringify(payload);}
+ var response=UrlFetchApp.fetch(url+'/rest/v1/portal_records?'+query,options),status=response.getResponseCode();
+ if(status<200||status>=300)throw Error('Database tidak dapat diakses. Coba kembali.');
+ return method==='get'?JSON.parse(response.getContentText()):null;
+}
+function portalSupabaseName_(name){
+ if(['Akun','Master','Tarif','Bukti','Invoice'].indexOf(name)<0)throw Error('Tabel tidak valid.');
+ return name;
+}
+function portalSupabaseGet_(name,key){
+ var rows=portalSupabaseRequest_('get','collection=eq.'+portalSupabaseName_(name)+'&record_key=eq.'+encodeURIComponent(String(key))+'&select=payload&limit=1');
+ return rows.length?rows[0].payload:null;
+}
+function portalSupabaseRows_(name){
+ var result=[],offset=0,page;
+ do{
+  page=portalSupabaseRequest_('get','collection=eq.'+portalSupabaseName_(name)+'&select=record_key,payload&order=record_key.asc&limit=500&offset='+offset);
+  page.forEach(function(row){result.push({key:row.record_key,value:row.payload});});offset+=page.length;
+ }while(page.length===500);
+ return result;
+}
+function portalSupabasePut_(name,key,value){
+ var payload=JSON.stringify(value);if(payload.length>44000)throw Error('Data portal terlalu besar.');
+ portalSupabaseRequest_('post','on_conflict=collection,record_key',{collection:portalSupabaseName_(name),record_key:String(key),payload:value});
+}
+
 /** Private portal persistence and authorization. Called only after signed bridge verification. */
 var portalRequestContext_=null;
 function portalWithinRequest_(callback){if(portalRequestContext_)return callback();portalRequestContext_={book:null,tables:{},rows:{}};try{return callback();}finally{portalRequestContext_=null;}}
 function portalBook_() {if(portalRequestContext_&&portalRequestContext_.book)return portalRequestContext_.book;var id=PropertiesService.getScriptProperties().getProperty('SUBMISSION_SPREADSHEET_ID');if(!id)throw new Error('Aktifkan catatan Sheets terlebih dahulu.');var book=SpreadsheetApp.openById(id);if(portalRequestContext_)portalRequestContext_.book=book;return book;}
 function portalTable_(name){if(portalRequestContext_&&portalRequestContext_.tables[name])return portalRequestContext_.tables[name];var book=portalBook_(),sheet=book.getSheetByName('Portal_'+name);if(!sheet){sheet=book.insertSheet('Portal_'+name);sheet.appendRow(['Key','JSON']);sheet.setFrozenRows(1);}var head=sheet.getRange(1,1,1,2).getValues()[0];if(head[0]!=='Key'||head[1]!=='JSON')throw Error('Header portal berbeda.');if(portalRequestContext_)portalRequestContext_.tables[name]=sheet;return sheet;}
-function portalRows_(name){var cacheable=name==='Master'||name==='Tarif';if(cacheable&&portalRequestContext_&&portalRequestContext_.rows[name])return JSON.parse(JSON.stringify(portalRequestContext_.rows[name]));var sheet=portalTable_(name),last=sheet.getLastRow(),rows=last>1?sheet.getRange(2,1,last-1,2).getValues().map(function(row){return {key:row[0],value:JSON.parse(row[1])};}):[];if(cacheable&&portalRequestContext_)portalRequestContext_.rows[name]=rows;return JSON.parse(JSON.stringify(rows));}
+function portalRows_(name){if(portalSupabaseEnabled_())return portalSupabaseRows_(name);var cacheable=name==='Master'||name==='Tarif';if(cacheable&&portalRequestContext_&&portalRequestContext_.rows[name])return JSON.parse(JSON.stringify(portalRequestContext_.rows[name]));var sheet=portalTable_(name),last=sheet.getLastRow(),rows=last>1?sheet.getRange(2,1,last-1,2).getValues().map(function(row){return {key:row[0],value:JSON.parse(row[1])};}):[];if(cacheable&&portalRequestContext_)portalRequestContext_.rows[name]=rows;return JSON.parse(JSON.stringify(rows));}
 function portalFindRow_(sheet,key){var last=sheet.getLastRow();if(last<=1)return -1;var keys=sheet.getRange(2,1,last-1,1).getValues(),wanted=String(key);for(var i=0;i<keys.length;i++){var stored=String(keys[i][0]);if(stored.charAt(0)==="'")stored=stored.slice(1);if(stored===wanted)return i+2;}return -1;}
-function portalGet_(name,key){var sheet=portalTable_(name),row=portalFindRow_(sheet,key);if(row<0)return null;var value=sheet.getRange(row,2,1,1).getValues()[0][0];return value?JSON.parse(value):null;}
-function portalPut_(name,key,value){var text=JSON.stringify(value);if(text.length>44000)throw Error('Data portal terlalu besar.');var sheet=portalTable_(name),row=portalFindRow_(sheet,key),target=row<0?sheet.getLastRow()+1:row;sheet.getRange(target,1,1,2).setNumberFormat('@').setValues([["'"+key,"'"+text]]);SpreadsheetApp.flush();if(portalRequestContext_)delete portalRequestContext_.rows[name];}
+function portalGet_(name,key){if(portalSupabaseEnabled_())return portalSupabaseGet_(name,key);var sheet=portalTable_(name),row=portalFindRow_(sheet,key);if(row<0)return null;var value=sheet.getRange(row,2,1,1).getValues()[0][0];return value?JSON.parse(value):null;}
+function portalPut_(name,key,value){if(portalSupabaseEnabled_())return portalSupabasePut_(name,key,value);var text=JSON.stringify(value);if(text.length>44000)throw Error('Data portal terlalu besar.');var sheet=portalTable_(name),row=portalFindRow_(sheet,key),target=row<0?sheet.getLastRow()+1:row;sheet.getRange(target,1,1,2).setNumberFormat('@').setValues([["'"+key,"'"+text]]);SpreadsheetApp.flush();if(portalRequestContext_)delete portalRequestContext_.rows[name];}
 function portalRole_(account){return account.role|| (account.email==='blueconecin@gmail.com'?'ADMIN':'PEMOHON');}
 function portalAdmin_(account){return portalRole_(account)==='ADMIN';}
 function portalFinance_(account){return portalRole_(account)==='FINANCE';}
