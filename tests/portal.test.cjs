@@ -129,8 +129,8 @@ test('bootstrap matches independent list and notice results with live role and o
  f.ctx.portalWithinRequest_(()=>{const a=f.ctx.portalGet_('Akun',finance.email);a.role='FINANCE';f.ctx.portalPut_('Akun',finance.email,a);});
  for(const actor of [f.a,f.b,f.admin,{id:finance.id,email:finance.email,sessionVersion:1}]){
   const result=f.ctx.portalDispatch_('bootstrap',{},actor);
-  assert.deepEqual(result._initialList.invoices,f.ctx.portalDispatch_('list',{},actor));
-  assert.deepEqual(result._initialList.notices,result.role==='ADMIN'?f.ctx.portalDispatch_('notices',{},actor):[]);
+  assert.equal(JSON.stringify(result._initialList.invoices),JSON.stringify(f.ctx.portalDispatch_('list',{},actor)));
+  assert.equal(JSON.stringify(result._initialList.notices),JSON.stringify(result.role==='ADMIN'?f.ctx.portalDispatch_('notices',{},actor):[]));
   assert.equal(result.salt,undefined);assert.equal(result.verifier,undefined);
  }
  assert.equal(f.ctx.portalDispatch_('bootstrap',{},f.b)._initialList.invoices.length,0);
