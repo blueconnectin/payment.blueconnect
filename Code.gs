@@ -51,7 +51,7 @@ function uploadEvidence(input) {
   if (PropertiesService.getScriptProperties().getProperty('PORTAL_AUTH_REQUIRED') === 'true') throw new Error('Silakan gunakan portal payment.blueconnect.id dan masuk ke akun Anda.');
   return uploadEvidence_(input);
 }
-function uploadEvidence_(input, alreadyLocked, appendFolder) {
+function uploadEvidence_(input, alreadyLocked, appendFolder, accountId) {
   if (PropertiesService.getScriptProperties().getProperty('EVIDENCE_UPLOADS_READY') !== 'true') throw new Error('Admin perlu menjalankan authorizeEvidenceStorage terlebih dahulu.');
   var maxFile = 5 * 1024 * 1024, maxTotal = 10 * 1024 * 1024;
   if (!input || !/^[a-f0-9-]{36}$/i.test(input.requestId || '') || !Array.isArray(input.files) || input.files.length < 1 || input.files.length > 10) {
@@ -86,7 +86,7 @@ function uploadEvidence_(input, alreadyLocked, appendFolder) {
   });
   if (total > maxTotal) throw new Error('Total lampiran maksimal 10 MB.');
   var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(input.files));
-  var cacheKey = 'evidence-folder-v2-' + (appendFolder?appendFolder.getId()+'-':'') + input.requestId + '-' + Utilities.base64EncodeWebSafe(digest);
+  var cacheKey = 'evidence-folder-v2-' + (accountId?'account-'+accountId+'-':'') + (appendFolder?appendFolder.getId()+'-':'') + input.requestId + '-' + Utilities.base64EncodeWebSafe(digest);
   var lock = alreadyLocked ? null : LockService.getScriptLock(); if(lock)lock.waitLock(30000);
   var created = [], batchFolder;
   try {
@@ -101,6 +101,7 @@ function uploadEvidence_(input, alreadyLocked, appendFolder) {
         cached.forEach(function(item,index) {item.name = evidenceFileName_(requestedFolderName,index,cachedManifest[index].extension);});
         cache.put('evidence-files-' + cachedFolderId,JSON.stringify(cachedManifest),21600);
         cache.put('evidence-owner-' + cachedFolderId,input.requestId,21600);
+        if(accountId)cache.put('evidence-account-' + cachedFolderId,accountId,21600);
         cache.put(cacheKey,JSON.stringify(cached),21600);
       }
       return cached;
@@ -119,6 +120,7 @@ function uploadEvidence_(input, alreadyLocked, appendFolder) {
     });
     cache.put('evidence-files-' + batchFolder.getId(),JSON.stringify(evidenceFileManifest_(result)),21600);
     cache.put('evidence-owner-' + batchFolder.getId(),input.requestId,21600);
+    if(accountId)cache.put('evidence-account-' + batchFolder.getId(),accountId,21600);
     cache.put(cacheKey,JSON.stringify(result),21600);
     return result;
   } catch (error) {
@@ -133,13 +135,14 @@ function updateEvidenceFolder(input) {
   if (PropertiesService.getScriptProperties().getProperty('PORTAL_AUTH_REQUIRED') === 'true') throw new Error('Silakan gunakan portal payment.blueconnect.id dan masuk ke akun Anda.');
   return updateEvidenceFolder_(input);
 }
-function updateEvidenceFolder_(input) {
+function updateEvidenceFolder_(input,accountId) {
   if (!input || !/^[a-f0-9-]{36}$/i.test(input.requestId || '')) throw new Error('Sesi unggah tidak valid.');
   var match = String(input.folderUrl || '').match(/^https:\/\/drive\.google\.com\/drive\/folders\/([A-Za-z0-9_-]+)(?:\?.*)?$/);
   if (!match) throw new Error('Tautan folder bukti tidak valid.');
   var name = evidenceFolderName_(input.metadata || {});
   var lock = LockService.getScriptLock();lock.waitLock(30000);
   try {
+    if(accountId && CacheService.getScriptCache().get('evidence-account-' + match[1])!==accountId)throw Error('Bukti bukan milik akun ini. Unggah ulang.');
     if (CacheService.getScriptCache().get('evidence-owner-' + match[1]) !== input.requestId) throw new Error('Sesi unggah kedaluwarsa. Pilih ulang lampiran agar nama folder dapat diperbarui.');
     var folder = DriveApp.getFolderById(match[1]), parents = folder.getParents(), allowed = false;
     var root = PropertiesService.getScriptProperties().getProperty('UPLOAD_FOLDER_ID') || EVIDENCE_DEFAULT_FOLDER_ID_;
@@ -200,9 +203,9 @@ function doPost(event) {
       if (actor) {config.portalEnabled=true;config.profile=actor.profile;config.recordingEnabled=false;config.masterData=portalMaster_();if(payload.input&&payload.input.invoiceId)config.draft=portalEditableDraft_(payload.input.invoiceId,actor);}
       response = {ok:true,data:config};
     }
-    else if (payload.action === 'upload') response = {ok:true,data:payload.input.invoiceId?portalDispatch_('appendEvidence',{id:payload.input.invoiceId,requestId:payload.input.requestId,files:payload.input.files},payload.actor):uploadEvidence_(payload.input)};
+    else if (payload.action === 'upload') response = {ok:true,data:payload.input.invoiceId?portalDispatch_('appendEvidence',{id:payload.input.invoiceId,requestId:payload.input.requestId,files:payload.input.files},payload.actor):uploadEvidence_(payload.input,false,null,actor&&actor.id)};
     else if (payload.action === 'record' && !actor) response = {ok:true,data:saveSubmissionRecord_(payload.input)};
-    else if (payload.action === 'renameEvidence') response = {ok:true,data:updateEvidenceFolder_(payload.input)};
+    else if (payload.action === 'renameEvidence') response = {ok:true,data:updateEvidenceFolder_(payload.input,actor&&actor.id)};
     else throw new Error('Aksi tidak didukung.');
   } catch (error) {
     response = {ok:false,error:String(error.message || 'Permintaan gagal.')};

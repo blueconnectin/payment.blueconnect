@@ -246,10 +246,39 @@ function portalEvidence_(input,existing,owner,invoiceId){
  while(parents.hasNext())if(parents.next().getId()===root)ok=true;if(!ok)throw Error('Folder bukti tidak sesuai.');
  var binding=portalGet_('Bukti',match[1]);if(binding&&(binding.owner!==owner||binding.invoiceId!==invoiceId))throw Error('Folder bukti sudah dipakai pengajuan lain.');
  if(existing&&existing.folderUrl===input.folderUrl)return existing.evidence;
- var cache=CacheService.getScriptCache();if(cache.get('evidence-owner-'+match[1])!==input.uploadRequestId)throw Error('Bukti bukan milik sesi unggah ini.');
+ var cache=CacheService.getScriptCache();if(cache.get('evidence-account-'+match[1])!==owner||cache.get('evidence-owner-'+match[1])!==input.uploadRequestId)throw Error('Bukti bukan milik sesi unggah ini.');
  var manifest=JSON.parse(cache.get('evidence-files-'+match[1])||'null');if(!manifest||!manifest.length)throw Error('Sesi bukti kedaluwarsa. Unggah ulang.');
  var evidence=manifest.map(function(m){var file=DriveApp.getFileById(m.id);return {fileId:m.id,name:file.getName(),url:file.getUrl(),folderUrl:folder.getUrl()};});
  portalPut_('Bukti',match[1],{owner:owner,invoiceId:invoiceId});return evidence;
+}
+// Resolve the attachment exclusively from the authorized invoice, never a client-supplied Drive ID.
+function portalAttachmentId_(entry){
+ if(!entry)return '';
+ var url=String(entry.url||''),match=url.match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$|\?)/)||url.match(/^https:\/\/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)(?:&|$)/);
+ var id=String(entry.fileId||'');
+ if(id&&!/^[A-Za-z0-9_-]{1,200}$/.test(id))return '';
+ if(entry.url&&(!match||(id&&id!==match[1])))return '';
+ return id||(match&&match[1])||'';
+}
+function portalAttachment_(invoice,input){
+ var entry;
+ if(input.kind==='evidence'&&Number.isInteger(input.index)&&input.index>=0&&input.index<10)entry=(invoice.evidence||[])[input.index];
+ else if(input.kind==='payment'&&invoice.status==='PAID'&&invoice.payment)entry=invoice.payment.proof;
+ var id=portalAttachmentId_(entry);
+ if(!id)throw Error('Lampiran tidak ditemukan.');
+ var file=DriveApp.getFileById(id);
+ var name=String(file.getName()||'lampiran').replace(/[\r\n\x00-\x1f\x7f\\/]/g,'_').slice(0,180);
+ var types={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+ var type=types[name.split('.').pop().toLowerCase()];
+ if(!type||file.getSize()<1||file.getSize()>5*1024*1024)throw Error('Format atau ukuran lampiran tidak didukung.');
+ var blob=file.getBlob(),bytes=blob.getBytes();
+ if(!bytes.length||bytes.length>5*1024*1024)throw Error('Ukuran lampiran tidak didukung.');
+ // Only allow inline preview of image/PDF with expected magic bytes; documents are downloads.
+ var head=bytes.slice(0,12).map(function(b){return b&255;});
+ var prefix=function(values,offset){return values.every(function(v,i){return head[i+(offset||0)]===v;});};
+ var valid=type==='application/pdf'?prefix([37,80,68,70,45]):type==='image/jpeg'?prefix([255,216,255]):type==='image/png'?prefix([137,80,78,71,13,10,26,10]):type==='image/webp'?prefix([82,73,70,70])&&prefix([87,69,66,80],8):prefix([80,75,3,4]);
+ if(!valid)throw Error('Isi lampiran tidak cocok dengan formatnya.');
+ return {name:name,type:type,base64:Utilities.base64Encode(bytes)};
 }
 function portalStoredDetailMode_(data,work){if(data&&['work','object_amount','object_quantity_price'].indexOf(data.detailMode)>=0)return data.detailMode;if(data&&data.requestType==='Reimburst')return 'object_amount';if(data&&Array.isArray(data.lineItems))return 'object_quantity_price';if(data&&Array.isArray(data.reimbursementItems))return 'object_amount';if(data&&['operationalWorkDateMode','operationalWorkDateStart','operationalWorkNote','operationalWorkQuantity'].some(function(key){return Object.prototype.hasOwnProperty.call(data,key);}))return 'work';return portalWorkDetailMode_(work);}
 function portalDuplicateKey_(invoice){var d=invoice.data,record={},detailMode=portalStoredDetailMode_(d,portalMaster_().find(function(work){return work.kind==='work'&&work.name===d.requestType;})),keys=['applicant','requestDate','projectType','requestCategory','requestType','bank','accountNumber','accountOwner','nonProjectUnit','additionalItems'];if(d.requestType==='Sales')keys=keys.concat(['salesPeriodStart','salesPeriodEnd','salesCount']);else if(d.requestType==='Manage Service')keys=keys.concat(['managePeriodStart','managePeriodEnd','manageQuantity']);else if(detailMode==='object_amount')keys.push('reimbursementItems');else if(detailMode==='object_quantity_price')keys.push('lineItems');else{var prefix=d.requestCategory==='Projek'?'projectWork':'operationalWork';keys=keys.concat([prefix+'DateMode',prefix+'DateStart',prefix+'Note']);if(d[prefix+'DateMode']==='range')keys.push(prefix+'DateEnd');if(prefix==='projectWork')keys=keys.concat(['projectWorkQuantity','projectWorkUnit']);}keys.forEach(function(key){var value=d[key];if(key==='salesCount'||key==='projectWorkQuantity')value=Number(value);if(key==='additionalItems'&&Array.isArray(value))value=value.map(function(item){var copy=Object.assign({},item);delete copy.detailMode;delete copy.legacyOptionalNote;return copy;});if(key==='reimbursementItems'&&Array.isArray(value))value=value.map(function(item){return {object:String(item.object||'').trim(),amount:Number(item.amount)};});record[key]=typeof value==='string'?value.trim():value===undefined?null:value;});function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object'){var sorted={};Object.keys(value).sort().forEach(function(key){sorted[key]=canonical(value[key]);});return sorted;}return value;}return JSON.stringify(canonical({owner:invoice.owner,data:record,profile:invoice.profile,items:invoice.items,total:invoice.total}));}
@@ -265,7 +294,7 @@ function portalEnsureNumber_(invoice){
 }
 function portalDispatch_(action,input,actor){return portalWithinRequest_(function(){return portalDispatchRequest_(action,input,actor);});}
 function portalDispatchRequest_(action,input,actor){
- var readOnly=['me','list','get','accounts','tariffs','archive','pushTargets','dashboard','notices','bootstrap'].indexOf(action)>=0;
+ var readOnly=['me','list','get','accounts','tariffs','archive','pushTargets','dashboard','notices','bootstrap','attachment'].indexOf(action)>=0;
  var lock=readOnly?null:LockService.getScriptLock();if(lock)lock.waitLock(30000);
  try {
   var account=portalActor_(actor),admin=portalAdmin_(account);input=input||{};
@@ -313,7 +342,7 @@ function portalDispatchRequest_(action,input,actor){
    var previousSize=target.evidence.reduce(function(sum,file){return sum+DriveApp.getFileById(file.fileId).getSize();},0);
    var nextSize=input.files.reduce(function(sum,file){return sum+(typeof file.data==='string'?Math.floor(file.data.length*3/4)-(file.data.endsWith('==')?2:file.data.endsWith('=')?1:0):0);},0);
    if(previousSize+nextSize>10*1024*1024)throw Error('Total lampiran maksimal 10 MB termasuk lampiran sebelumnya.');
-   var added=uploadEvidence_({requestId:input.requestId,files:input.files,metadata:{applicant:target.profile.name,requestType:target.data.requestType,requestDate:target.data.requestDate}},true,proofFolder);
+   var added=uploadEvidence_({requestId:input.requestId,files:input.files,metadata:{applicant:target.profile.name,requestType:target.data.requestType,requestDate:target.data.requestDate}},true,proofFolder,account.id);
    added.forEach(function(file){if(!target.evidence.some(function(old){return old.fileId===file.fileId;}))target.evidence.push(file);});
    portalHistory_(target,account,'APPEND_EVIDENCE');portalPut_('Invoice',target.id,target);
    return {evidence:target.evidence,folderUrl:target.folderUrl};
@@ -351,6 +380,7 @@ function portalDispatchRequest_(action,input,actor){
    portalPrice_(invoice);invoice.priceConfirmed=false;if(draftChanged)portalHistory_(invoice,account,'SAVE_DRAFT');portalPut_('Invoice',invoice.id,invoice);return invoice;
   }
   var inv=portalOwn_(account,portalGet_('Invoice',input.id));
+  if(action==='attachment')return portalAttachment_(inv,input);
   if(action==='get'&&input.forEdit===true)return portalEditableDraft_(input.id,account);
   if(action==='get'){var view=JSON.parse(JSON.stringify(inv));view.company=view.company||portalCompany_();view.dueAt=portalInvoiceDueDate_(view);view.displayDetails=portalDetailLines_(inv.data);view.duplicates=portalDuplicates_(inv,account);return view;}
   if(action==='editValues'){
@@ -383,7 +413,7 @@ function portalDispatchRequest_(action,input,actor){
    else if(decision==='APPROVED'){
     if(!inv.priced||!inv.priceConfirmed)throw Error('Tarif dan nilai harus dikonfirmasi pemohon terlebih dahulu.');
     portalEnsureNumber_(inv);inv.status='APPROVED';inv.approvedAt=new Date().toISOString();inv.approvedBy=account.email;inv.dueAt=portalDueDate_(inv.approvedAt);inv.company=portalCompany_();
-    var pdf=portalCreatePdf_(inv);inv.pdfId=pdf.getId();inv.pdfTemplateVersion=17;inv.pdfPaymentStatus=inv.status;
+    var pdf=portalCreatePdf_(inv);inv.pdfId=pdf.getId();inv.pdfTemplateVersion=18;inv.pdfPaymentStatus=inv.status;
    } else throw Error('Keputusan tidak valid.');portalHistory_(inv,account,decision,note);
   } else if(action==='reprice'){
    if(!admin||inv.status!=='SUBMITTED')throw Error('Nilai tidak dapat diubah.');var reason=recordText_(input.note,'Catatan perubahan',1000);
@@ -394,12 +424,12 @@ function portalDispatchRequest_(action,input,actor){
    var paymentDate=recordDate_(input.paymentDate);
    var reference=recordText_(input.reference,'Referensi pembayaran',200),proof=null;
    if(!input.paymentFile)throw Error('Bukti transfer wajib diunggah sebelum konfirmasi pembayaran.');
-   if(input.paymentFile){var file=input.paymentFile;if(!/\.(png|jpe?g|pdf)$/i.test(file.name||''))throw Error('Bukti pembayaran harus JPG, PNG, atau PDF.');proof=uploadEvidence_({requestId:inv.id,metadata:{applicant:inv.profile.name,requestType:'Pembayaran '+(inv.number||'invoice'),requestDate:paymentDate},files:[file]},true)[0];}
+   if(input.paymentFile){var file=input.paymentFile;if(!/\.(png|jpe?g|pdf)$/i.test(file.name||''))throw Error('Bukti pembayaran harus JPG, PNG, atau PDF.');proof=uploadEvidence_({requestId:inv.id,metadata:{applicant:inv.profile.name,requestType:'Pembayaran '+(inv.number||'invoice'),requestDate:paymentDate},files:[file]},true,null,account.id)[0];}
    if(!proof||!proof.fileId||!proof.url)throw Error('Unggahan bukti transfer belum berhasil. Silakan coba lagi.');
    inv.payment={date:paymentDate,reference:reference,amount:inv.total,by:account.email,recordedAt:new Date().toISOString(),proof:proof};
    inv.status='PAID';portalHistory_(inv,account,'PAID',inv.payment.reference);
   } else if(action==='pdf'){
-   if(['APPROVED','PAID'].indexOf(inv.status)<0||!inv.pdfId)throw Error('PDF hanya tersedia setelah disetujui.');if((inv.pdfTemplateVersion!==17||inv.pdfPaymentStatus!==inv.status)){inv.company=inv.company||portalCompany_();var updatedPdf=portalCreatePdf_(inv);inv.pdfId=updatedPdf.getId();inv.pdfTemplateVersion=17;inv.pdfPaymentStatus=inv.status;portalPut_('Invoice',inv.id,inv);}var blob=DriveApp.getFileById(inv.pdfId).getBlob();return {name:inv.number.replace(/\//g,'-')+'.pdf',base64:Utilities.base64Encode(blob.getBytes())};
+   if(['APPROVED','PAID'].indexOf(inv.status)<0||!inv.pdfId)throw Error('PDF hanya tersedia setelah disetujui.');if((inv.pdfTemplateVersion!==18||inv.pdfPaymentStatus!==inv.status)){inv.company=inv.company||portalCompany_();var updatedPdf=portalCreatePdf_(inv);inv.pdfId=updatedPdf.getId();inv.pdfTemplateVersion=18;inv.pdfPaymentStatus=inv.status;portalPut_('Invoice',inv.id,inv);}var blob=DriveApp.getFileById(inv.pdfId).getBlob();return {name:inv.number.replace(/\//g,'-')+'.pdf',base64:Utilities.base64Encode(blob.getBytes())};
   } else throw Error('Aksi portal tidak dikenal.');
   try {portalPut_('Invoice',inv.id,inv);}catch(error){if(action==='review'&&inv.pdfId&&inv.status==='APPROVED'){try{DriveApp.getFileById(inv.pdfId).setTrashed(true);}catch(cleanup){}}throw error;}
   return inv;
@@ -2742,15 +2772,11 @@ var qrcode = function() {
 }));
 
 function portalAttachmentQrHtml_(inv){
- var files=(inv.evidence||[]).filter(function(f){return /^https:\/\/drive\.google\.com\//.test(f.url||'');});
- var folder=[inv.folderUrl||''].concat(files.map(function(f){return f.folderUrl||'';})).filter(function(url){return /^https:\/\/drive\.google\.com\/(?:drive\/)?(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]+/.test(url);})[0];
- var entries=(folder?[folder]:files.map(function(f){return f.url;})).map(function(url){return {url:url,label:'Lampiran invoice',hint:'Scan untuk membuka lampiran di Google Drive.'};});
+ var portalUrl='https://payment.blueconnect.id/#page=detail&id='+encodeURIComponent(inv.id);
+ var files=(inv.evidence||[]).filter(portalAttachmentId_);
+ var entries=files.length?[{url:portalUrl,label:'Lampiran invoice',hint:'Masuk ke portal untuk membuka lampiran invoice.'}]:[];
  var proof=inv.status==='PAID'&&inv.payment&&inv.payment.proof;
- if(proof){
-  var proofMatch=String(proof.url||'').match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$|\?)/);
-  var proofId=proofMatch?proofMatch[1]:(/^[A-Za-z0-9_-]+$/.test(proof.fileId||'')?proof.fileId:'');
-  if(proofId)entries.push({url:'https://drive.google.com/file/d/'+proofId+'/view',label:'Bukti pembayaran',hint:'Scan atau klik untuk membuka bukti transfer.'});
- }
+ if(portalAttachmentId_(proof))entries.push({url:portalUrl,label:'Bukti pembayaran',hint:'Masuk ke portal untuk membuka bukti transfer.'});
  if(!entries.length)return '';
  return '<table class="qr-attachments">'+entries.map(function(entry){var code=qrcode(0,'M');code.addData(entry.url,'Byte');code.make();return '<tr><td style="width:27mm"><a href="'+portalEscape_(entry.url)+'"><img width="90" height="90" src="'+code.createDataURL(4,16)+'" alt="QR '+portalEscape_(entry.label)+'"></a></td><td><strong>'+portalEscape_(entry.label)+'</strong><p class="muted">'+portalEscape_(entry.hint)+'</p>'+(entry.label==='Bukti pembayaran'?'<p><a href="'+portalEscape_(entry.url)+'">Buka bukti pembayaran</a></p>':'')+'</td></tr>';}).join('')+'</table>';
 }

@@ -7,6 +7,8 @@ on:
         description: Publish Apps Script and the connected Cloudflare application
         type: boolean
         default: false
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -63,7 +65,7 @@ jobs:
 
   sync:
     needs: validate
-    if: github.event_name == 'workflow_dispatch' || vars.APPS_SCRIPT_SYNC_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.APPS_SCRIPT_SYNC_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -81,7 +83,7 @@ jobs:
           CLASP_BIN: ${{ runner.temp }}/clasp-cli/node_modules/.bin/clasp
           APPS_SCRIPT_ID: 1KnwZq7MWdh-HDyJYSixXWBJY7zScSbQU1Y33zg7I35aqaShYaK0W2tHq
           APPS_SCRIPT_DEPLOYMENT_ID: ${{ vars.APPS_SCRIPT_DEPLOYMENT_ID }}
-          PUBLISH_WEB_APP: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && vars.APPS_SCRIPT_AUTO_PUBLISH == 'true') }}
+          PUBLISH_WEB_APP: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.APPS_SCRIPT_AUTO_PUBLISH == 'true') }}
         run: node .github/scripts/apps-script-sync.mjs
 
   cloudflare:
@@ -90,7 +92,7 @@ jobs:
     if: >-
       needs.sync.result == 'success' &&
       vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' &&
-      ((github.event_name == 'push' && vars.APPS_SCRIPT_AUTO_PUBLISH == 'true') ||
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.APPS_SCRIPT_AUTO_PUBLISH == 'true') ||
        (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 10
