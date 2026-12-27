@@ -17,7 +17,7 @@ function portalFilteredInvoiceRows_(filter){
 
 function portalSummaryRows_(account){
  if(!portalSupabaseEnabled_())return portalRows_('Invoice');
- var rows=[],offset=0,page,filter=(!portalAdmin_(account)&&!portalFinance_(account))?'&payload-%3E%3Eowner=eq.'+encodeURIComponent(String(account.id)):'';
+ var rows=[],offset=0,page,filter=(!portalAdmin_(account)&&!portalFinance_(account))?'&owner_id=eq.'+encodeURIComponent(String(account.id)):'';
  do{
   page=portalSupabaseRequest_('get','select=record_key,payload&order=record_key.asc&limit=500&offset='+offset+filter,undefined,'portal_invoice_summaries');
   page.forEach(function(row){rows.push({key:row.record_key,value:row.payload});});offset+=page.length;
