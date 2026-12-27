@@ -12,3 +12,27 @@ test('current-month chart distributes records by request and payment date withou
 test('Pemohon card shows awaiting approval instead of overdue',()=>{const {context,nodes}=fixture();context.me={role:'PEMOHON'};const d=data();d.records.push({requestDate:'2026-11-05',status:'SUBMITTED',total:297000});context.renderDashboardRefreshed(d);assert.ok(nodes.dashboardContent.innerHTML.includes('Menunggu persetujuan'));assert.ok(nodes.dashboardContent.innerHTML.includes('297.000'));assert.ok(!nodes.dashboardContent.innerHTML.includes('class="refresh-kpi overdue"'));});
 
 test('project composition shows every label and correct percentages without a collapsed section',()=>{const {context,nodes}=fixture();const d=data(),before=JSON.stringify(d),chart=context.dashboardProjectComposition({projects:{FTTH:100,FWA:0,'NON PROJEK':300}});assert.ok(chart.includes('FTTH'));assert.ok(chart.includes('NON PROJEK'));assert.ok(chart.includes('25%'));assert.ok(chart.includes('75%'));assert.ok(chart.includes('0%'));assert.ok(chart.includes('project-composition-ring'));assert.doesNotMatch(context.dashboardProjectComposition({projects:{FTTH:0}}),/NaN|Infinity/);context.renderDashboardRefreshed(d);assert.ok(nodes.dashboardContent.innerHTML.includes('dashboard-analysis'));assert.ok(!nodes.dashboardContent.innerHTML.includes('<details'));assert.equal(JSON.stringify(d),before);});
+
+test('invoice pagination limits rows, clamps pages and keeps last partial page',()=>{
+ const start=html.indexOf('function invoiceInPeriod('),end=html.indexOf('function renderInvoicePagination(',start),context={};
+ vm.runInNewContext(html.slice(start,end),context);
+ const rows=Array.from({length:23},(_,id)=>({id}));
+ assert.equal(context.invoicePageSlice(rows,1).rows.length,10);
+ assert.equal(context.invoicePageSlice(rows,2).rows[0].id,10);
+ assert.equal(context.invoicePageSlice(rows,3).rows.length,3);
+ assert.equal(context.invoicePageSlice(rows,99).page,3);
+ assert.equal(context.invoicePageSlice([],1).start,0);
+});
+test('invoice day filters include today and previous calendar days, exclude future and invalid dates',()=>{
+ const start=html.indexOf('function invoiceInPeriod('),end=html.indexOf('function renderInvoicePagination(',start),context={};
+ vm.runInNewContext(html.slice(start,end),context);
+ const accepts=(date,days)=>context.invoiceInPeriod({requestDate:date},days,'2026-12-27');
+ assert.equal(accepts('2026-12-27',7),true);
+ assert.equal(accepts('2026-12-21',7),true);
+ assert.equal(accepts('2026-12-20',7),false);
+ assert.equal(accepts('2026-12-28',7),false);
+ assert.equal(accepts('invalid',7),false);
+ assert.equal(accepts('2026-11-28',30),true);
+ assert.equal(accepts('2026-11-27',30),false);
+ assert.equal(accepts('2026-01-01',0),true);
+});
