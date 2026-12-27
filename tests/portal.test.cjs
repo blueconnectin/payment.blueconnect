@@ -136,3 +136,45 @@ test('bootstrap matches independent list and notice results with live role and o
  assert.equal(f.ctx.portalDispatch_('bootstrap',{},f.b)._initialList.invoices.length,0);
  assert.throws(()=>f.ctx.portalDispatch_('bootstrap',{}, {...f.a,sessionVersion:99}),/Sesi tidak berlaku/);
 });
+
+test('custom object and purchase master formats apply equally to primary and additional groups',()=>{
+ const f=fixture();
+ f.ctx.portalDispatch_('saveMaster',{entry:{kind:'unit',name:'Unit',decimal:false,active:true}},f.admin);
+ const save=(name,unit,detailMode)=>f.ctx.portalDispatch_('saveMaster',{entry:{kind:'work',name,category:'Non Projek',unit,detailMode,active:true}},f.admin);
+ save('Custom Receipt','Hari','object_amount');save('Custom Goods','Unit','object_quantity_price');
+ const input=f.input();input.data.requestType='Custom Receipt';input.data.reimbursementItems=[{object:'Primary object',amount:12000},{object:'Second object',amount:3000}];
+ input.data.additionalItems=[{category:'Non Projek',type:'Custom Receipt',unit:'Hari',reimbursementItems:[{object:'Extra object',amount:5000}]},{category:'Non Projek',type:'Custom Goods',unit:'Unit',lineItems:[{object:'Tools',quantity:2,unitPrice:4000},{object:'Cable',quantity:3,unitPrice:1000}]}];
+ const invoice=f.ctx.portalDispatch_('draft',input,f.a);
+ assert.equal(invoice.total,31000);assert.equal(invoice.items.length,5);
+ assert.equal(invoice.data.detailMode,'object_amount');
+ assert.equal(invoice.data.additionalItems[0].detailMode,'object_amount');
+ assert.equal(invoice.data.additionalItems[1].detailMode,'object_quantity_price');
+ assert.equal(invoice.items[3].qty,2);assert.equal(invoice.items[3].amount,8000);
+ const reopened=f.ctx.portalDispatch_('get',{id:invoice.id,forEdit:true},f.a);
+ assert.equal(reopened.data.additionalItems[1].lineItems.length,2);
+ const invalid=f.input('22222222-2222-4222-8222-222222222222');invalid.data=JSON.parse(JSON.stringify(input.data));invalid.data.additionalItems[1].lineItems[0].quantity=1.5;
+ assert.throws(()=>f.ctx.portalDispatch_('draft',invalid,f.a),/QTY|nominal/);
+ invalid.data.additionalItems[1].lineItems=[];assert.throws(()=>f.ctx.portalDispatch_('draft',invalid,f.a),/1–100/);
+});
+test('purchase format supports decimal units for primary and additional groups',()=>{
+ const f=fixture();f.ctx.portalDispatch_('saveMaster',{entry:{kind:'work',name:'Custom Meter Goods',category:'Non Projek',unit:'Meter',detailMode:'object_quantity_price',active:true}},f.admin);
+ const input=f.input();input.data.requestType='Custom Meter Goods';input.data.lineItems=[{object:'Primary cable',quantity:1.5,unitPrice:1000}];
+ input.data.additionalItems=[{category:'Non Projek',type:'Custom Meter Goods',unit:'Meter',lineItems:[{object:'Extra cable',quantity:2.5,unitPrice:1000}]}];
+ const invoice=f.ctx.portalDispatch_('draft',input,f.a);
+ assert.equal(invoice.total,4000);assert.equal(invoice.items[0].qty,1.5);assert.equal(invoice.items[1].qty,2.5);
+});
+test('existing legacy work drafts keep their stored format when master changes',()=>{
+ const f=fixture();const entry={kind:'work',name:'Legacy Custom Work',category:'Non Projek',unit:'HC',detailMode:'work',active:true};
+ f.ctx.portalDispatch_('saveMaster',{entry},f.admin);f.ctx.portalDispatch_('saveTariff',{tariff:{projectType:'FTTH',category:'Non Projek',type:entry.name,unit:'HC',price:1000}},f.admin);
+ const input=f.input();input.data.requestType=entry.name;Object.assign(input.data,{operationalWorkDateMode:'single',operationalWorkDateStart:'2026-10-01',operationalWorkNote:'Legacy primary',operationalWorkQuantity:2,additionalItems:[{category:'Non Projek',type:entry.name,unit:'HC',quantity:3,dateStart:'2026-10-02',dateEnd:'',note:'Legacy extra'}]});
+ const draft=f.ctx.portalDispatch_('draft',input,f.a);assert.equal(draft.total,5000);
+ f.ctx.portalWithinRequest_(()=>{const old=f.ctx.portalGet_('Invoice',draft.id);delete old.data.detailMode;delete old.data.additionalItems[0].detailMode;f.ctx.portalPut_('Invoice',draft.id,old);});
+ f.ctx.portalDispatch_('saveMaster',{entry:{...entry,detailMode:'object_amount'}},f.admin);
+ const reopened=f.ctx.portalDispatch_('get',{id:draft.id,forEdit:true},f.a);
+ const saved=f.ctx.portalDispatch_('draft',{...input,data:reopened.data},f.a);
+ assert.equal(saved.total,5000);assert.equal(saved.data.detailMode,'work');assert.equal(saved.data.additionalItems[0].detailMode,'work');
+});
+test('master cannot assign generic object formats to Sales and Manage Service',()=>{
+ const f=fixture();
+ for(const name of ['Sales','Manage Service'])assert.throws(()=>f.ctx.portalDispatch_('saveMaster',{entry:{kind:'work',name,category:'Non Projek',unit:'HC',detailMode:'object_amount',active:true}},f.admin),/periode dan jumlah/);
+});
