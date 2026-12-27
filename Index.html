@@ -295,7 +295,7 @@ function updateAdditionalReimbursementRows(row){
   item.querySelector('.reimbursement-row-title').textContent='Rincian '+(index+1);item.querySelector('[data-remove-additional-reimbursement]').disabled=rows.length===1;
   const object=item.querySelector('[data-additional-reimbursement-object]'),amount=item.querySelector('[data-additional-reimbursement-amount]'),quantity=item.querySelector('[data-additional-item-quantity]'),price=item.querySelector('[data-additional-item-unit-price]');
   for(const [control,active]of [[object,mode!=='work'],[amount,mode==='object_amount'],[quantity,purchase],[price,purchase]]){control.disabled=!active;control.required=active;control.setCustomValidity('');if(control!==object)control.parentElement.hidden=!active;}
-  quantity.step=decimal?'any':'1';
+  quantity.step=decimal?'any':'1';quantity.min=decimal?'0.001':'1';
   const q=purchase?Number(quantity.value):1,p=purchase?Number(price.value):Number(amount.value),subtotal=q*p;
   const quantityValid=Number.isFinite(q)&&q>0&&q<=Number.MAX_SAFE_INTEGER&&(decimal||Number.isSafeInteger(q)),priceValid=Number.isSafeInteger(p)&&p>0,amountValid=Number.isSafeInteger(subtotal)&&subtotal>0;
   object.setCustomValidity(object.value&&!object.value.trim()?'Nama objek wajib diisi.':'');
