@@ -56,7 +56,7 @@ if(role==='FINANCE'){
  assert.equal(await page.locator('#accountsPanel').isVisible(),false);
 }
 const startupActions=[];page.on('request',request=>{if(new URL(request.url()).pathname==='/api/portal')startupActions.push(request.postDataJSON().action);});
-await page.goto('https://dashboard.test/#page=list');
+await page.goto('https://dashboard.test/?startup-test=1#page=list');
 await page.locator('#invoiceList [data-open="list1"]').waitFor();
 assert.equal(startupActions.includes('list'),false,'initial list should use bootstrap for '+role);
 assert.equal(startupActions.includes('notices'),false,'initial notices should use bootstrap for '+role);
