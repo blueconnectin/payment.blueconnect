@@ -36,3 +36,10 @@ test('invoice day filters include today and previous calendar days, exclude futu
  assert.equal(accepts('2026-11-27',30),false);
  assert.equal(accepts('2026-01-01',0),true);
 });
+
+test('newest invoice sorting descends by request date with update time as tie breaker',()=>{
+ const start=html.indexOf('function invoiceNewestFirst('),end=html.indexOf('function invoiceInPeriod(',start),context={};
+ vm.runInNewContext(html.slice(start,end),context);
+ const invoices=[{id:'old',requestDate:'2026-12-01',dueDate:'2026-12-31'},{id:'new',requestDate:'2026-12-27',dueDate:'2026-12-28'},{id:'same-day',requestDate:'2026-12-27',updatedAt:'2026-12-27T12:00:00Z'}];
+ assert.deepEqual(invoices.sort(context.invoiceNewestFirst).map(i=>i.id),['same-day','new','old']);
+});
