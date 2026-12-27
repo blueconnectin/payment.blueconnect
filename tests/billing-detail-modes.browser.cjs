@@ -64,6 +64,7 @@ function price(data){
  await editor.locator('[data-additional-item-quantity]').nth(1).fill('3');
  await editor.locator('[data-additional-item-unit-price]').nth(1).fill('1000');
  await editor.locator('[data-save-additional]').click();
+ console.log('purchase form status',await page.evaluate(()=>({editing:document.body.classList.contains('editing-invoice-item'),status:document.getElementById('draftStatus').textContent,invalid:Array.from(document.querySelectorAll('#requestForm input,#requestForm select,#requestForm textarea')).filter(el=>el.willValidate&&!el.checkValidity()).map(el=>({field:el.id||el.dataset.field||el.outerHTML.slice(0,180),message:el.validationMessage}))})));
  await page.waitForFunction(()=>document.getElementById('draftStatus').dataset.state==='saved');
  assert.equal(saved.data.additionalItems[1].detailMode,'object_quantity_price');assert.equal(saved.total,28000);console.log('PASS additional purchase '+width);
  const id=saved.id;await page.goto('https://billing.test/?invoice='+id);
