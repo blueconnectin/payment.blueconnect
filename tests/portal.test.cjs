@@ -181,3 +181,10 @@ test('master cannot assign generic object formats to Sales and Manage Service',(
  const f=fixture();
  for(const name of ['Sales','Manage Service'])assert.throws(()=>f.ctx.portalDispatch_('saveMaster',{entry:{kind:'work',name,category:'Non Projek',unit:'HC',detailMode:'object_amount',active:true}},f.admin),/periode dan jumlah/);
 });
+
+test('detail-format snapshot metadata does not change duplicate detection keys',()=>{
+ const f=fixture();f.rate();const input=f.input();input.data.additionalItems=[{category:'Non Projek',type:'Reimburst',unit:'Pengeluaran',reimbursementItems:[{object:'Receipt',amount:1000}]}];
+ const invoice=f.ctx.portalDispatch_('draft',input,f.a),legacy=JSON.parse(JSON.stringify(invoice));
+ delete legacy.data.additionalItems[0].detailMode;delete legacy.data.additionalItems[0].legacyOptionalNote;
+ assert.equal(f.ctx.portalWithinRequest_(()=>f.ctx.portalDuplicateKey_(invoice)),f.ctx.portalWithinRequest_(()=>f.ctx.portalDuplicateKey_(legacy)));
+});
