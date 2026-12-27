@@ -78,5 +78,5 @@ assert.equal(await page.locator('#invoiceList tbody tr').count(),1);
 await page.locator('#resetInvoiceFilters').click();
 assert.equal(await page.locator('#invoicePeriod').inputValue(),'0');
 assert.equal(await page.locator('#invoiceList tbody tr').count(),10);
-assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'pagination overflow '+role+' '+width);
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'pagination overflow '+role+' '+width+' '+JSON.stringify(await page.evaluate(()=>Array.from(document.querySelectorAll('#listPanel,#listPanel .card,#listPanel .action-notice-list,#listPanel .action-notice-item,#invoiceList,#invoicePagination,#listPanel .review-filters,#listPanel .list-tools,#listPanel .panel-heading')).map(el=>({id:el.id,cls:el.className,left:el.getBoundingClientRect().left,width:el.getBoundingClientRect().width,right:el.getBoundingClientRect().right,scroll:el.scrollWidth})))));
 assert.deepEqual(errors,[]);await page.close();console.log('PASS dashboard '+role+' '+width+'px');}}finally{await browser.close();}})().catch(error=>{console.error(error);process.exitCode=1;});
