@@ -1,3 +1,5 @@
 # Billing detail consistency
 
-Work in progress. Unify primary and additional billing formats using work, object_amount, and object_quantity_price. Preserve stored modes for existing invoice data. Apply validation and pricing on the server, including quantity and unit rules. Test custom master services, multi-line receipt and purchase groups, reopening drafts, cancellation, and promoting an additional group after removing the primary group.
+Primary and additional charges use the same master-defined work, object_amount and object_quantity_price formats. Inputs, server validation, pricing and invoice detail rendering follow those modes. Stored detail modes and legacy draft formats are retained when master settings change. Existing invoice records are not migrated.
+
+Regression coverage includes custom master services, multi-line receipts and purchases, integer and decimal unit rules, reopening drafts, cancelling edits, promoting a remaining group after deleting the primary group, and resulting totals. Sales, Manage Service and Reimburst retain their specialized formats.

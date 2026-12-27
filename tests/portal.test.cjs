@@ -150,6 +150,7 @@ test('custom object and purchase master formats apply equally to primary and add
  assert.equal(invoice.data.additionalItems[0].detailMode,'object_amount');
  assert.equal(invoice.data.additionalItems[1].detailMode,'object_quantity_price');
  assert.equal(invoice.items[3].qty,2);assert.equal(invoice.items[3].amount,8000);
+ const details=f.ctx.portalDispatch_('get',{id:invoice.id},f.a).displayDetails;assert.ok(details.some(line=>line[0]==='QTY 1'&&line[1]==='2 Unit'));
  const reopened=f.ctx.portalDispatch_('get',{id:invoice.id,forEdit:true},f.a);
  assert.equal(reopened.data.additionalItems[1].lineItems.length,2);
  const promoted={...reopened.data,reimbursementItems:reopened.data.additionalItems[0].reimbursementItems,additionalItems:reopened.data.additionalItems.slice(1)};
