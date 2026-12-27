@@ -239,6 +239,20 @@ function portalItems_(data){
  return items;
 }
 function portalPrice_(invoice){if(invoice.data.operationalWorkQuantity!==undefined&&invoice.data.operationalWorkQuantity!==''){var q=Number(invoice.data.operationalWorkQuantity);if(!Number.isFinite(q)||q<=0||q>Number.MAX_SAFE_INTEGER)throw Error('QTY harus lebih dari nol.');}if(invoice.data.requestCategory==='Non Projek'){var work=portalMaster_().find(function(e){return e.kind==='work'&&e.name===invoice.data.requestType;});invoice.data.nonProjectUnit=work.unit;}invoice.items=portalItems_(invoice.data);invoice.priced=invoice.items.every(function(i){return i.price!==null;});invoice.total=invoice.priced?invoice.items.reduce(function(t,i){return t+i.amount;},0):null;if(invoice.total!==null&&!Number.isSafeInteger(invoice.total))throw Error('Total terlalu besar.');}
+// Reconcile persisted invoice amounts without repricing or repairing historic records.
+function portalAssertAmounts_(invoice,requirePriced){
+ var rows=invoice.items;
+ if(!Array.isArray(rows)||!rows.length)throw Error('Rincian invoice kosong. Periksa ulang pengajuan.');
+ var complete=true,sum=0;
+ rows.forEach(function(row){
+  if(!row||!Number.isFinite(row.qty)||row.qty<=0||row.qty>Number.MAX_SAFE_INTEGER)throw Error('QTY invoice tidak valid. Periksa rincian.');
+  if(row.price===null&&row.amount===null){complete=false;return;}
+  if(!Number.isSafeInteger(row.price)||row.price<=0||!Number.isSafeInteger(row.amount)||row.amount<=0||Math.round(row.qty*row.price)!==row.amount)throw Error('Subtotal invoice tidak sesuai dengan QTY dan harga. Periksa rincian.');
+  sum+=row.amount;if(!Number.isSafeInteger(sum))throw Error('Total invoice terlalu besar.');
+ });
+ if((complete&&(invoice.priced!==true||invoice.total!==sum))||(!complete&&(invoice.priced!==false||invoice.total!==null)))throw Error('Total invoice tidak sesuai dengan rincian. Periksa ulang sebelum melanjutkan.');
+ if(requirePriced&&!complete)throw Error('Lengkapi tarif dan nilai invoice terlebih dahulu.');
+}
 function portalEvidence_(input,existing,owner,invoiceId){
  if(!input.folderUrl)return existing&&Array.isArray(existing.evidence)?existing.evidence:[];
  var match=String(input.folderUrl||'').match(/^https:\/\/drive\.google\.com\/drive\/folders\/([A-Za-z0-9_-]+)$/);if(!match)throw Error('Folder bukti tidak valid.');
@@ -403,16 +417,16 @@ function portalDispatchRequest_(action,input,actor){
    if(portalRole_(account)!=='PEMOHON'||inv.owner!==account.id||['DRAFT','REVISION'].indexOf(inv.status)<0)throw Error('Pengajuan tidak dapat diajukan.');
    if(!inv.folderUrl||!Array.isArray(inv.evidence)||!inv.evidence.length)throw Error('Lampirkan bukti pengajuan sebelum mengirim invoice.');
    // Prices shown in the draft are the ones the applicant submits, not a new live tariff.
-   portalAssertUnique_(inv,account);portalEnsureNumber_(inv);inv.status='SUBMITTED';inv.priceConfirmed=inv.priced;if(inv.applicantNotice)inv.applicantNotice.pending=false;delete inv.adminHiddenAt;delete inv.adminHiddenBy;delete inv.adminHideReason;portalHistory_(inv,account,'SUBMIT');
+   portalAssertAmounts_(inv,false);portalAssertUnique_(inv,account);portalEnsureNumber_(inv);inv.status='SUBMITTED';inv.priceConfirmed=inv.priced;if(inv.applicantNotice)inv.applicantNotice.pending=false;delete inv.adminHiddenAt;delete inv.adminHiddenBy;delete inv.adminHideReason;portalHistory_(inv,account,'SUBMIT');
   } else if(action==='confirm'){
-   if(portalRole_(account)!=='PEMOHON'||inv.owner!==account.id||inv.status!=='CONFIRMATION'||!inv.priced)throw Error('Konfirmasi tidak tersedia.');portalAssertUnique_(inv,account);inv.priceConfirmed=true;inv.status='SUBMITTED';portalHistory_(inv,account,'CONFIRM_PRICE');
+   if(portalRole_(account)!=='PEMOHON'||inv.owner!==account.id||inv.status!=='CONFIRMATION'||!inv.priced)throw Error('Konfirmasi tidak tersedia.');portalAssertAmounts_(inv,true);portalAssertUnique_(inv,account);inv.priceConfirmed=true;inv.status='SUBMITTED';portalHistory_(inv,account,'CONFIRM_PRICE');
   } else if(action==='review'){
    if(!admin||inv.status!=='SUBMITTED')throw Error('Pengajuan tidak dapat direview.');if(inv.applicantNotice)inv.applicantNotice.pending=false;
    var decision=input.decision,note=input.note||'';
    if(decision==='REVISION'||decision==='REJECTED'){inv.status=decision;note=recordText_(note,'Catatan admin',1000);}
    else if(decision==='APPROVED'){
     if(!inv.priced||!inv.priceConfirmed)throw Error('Tarif dan nilai harus dikonfirmasi pemohon terlebih dahulu.');
-    portalEnsureNumber_(inv);inv.status='APPROVED';inv.approvedAt=new Date().toISOString();inv.approvedBy=account.email;inv.dueAt=portalDueDate_(inv.approvedAt);inv.company=portalCompany_();
+    portalAssertAmounts_(inv,true);portalEnsureNumber_(inv);inv.status='APPROVED';inv.approvedAt=new Date().toISOString();inv.approvedBy=account.email;inv.dueAt=portalDueDate_(inv.approvedAt);inv.company=portalCompany_();
     var pdf=portalCreatePdf_(inv);inv.pdfId=pdf.getId();inv.pdfTemplateVersion=18;inv.pdfPaymentStatus=inv.status;
    } else throw Error('Keputusan tidak valid.');portalHistory_(inv,account,decision,note);
   } else if(action==='reprice'){
@@ -421,6 +435,7 @@ function portalDispatchRequest_(action,input,actor){
    portalPrice_(inv);if(!inv.priced)throw Error('Lengkapi tarif sebelum menghitung ulang.');inv.priceConfirmed=false;inv.status='CONFIRMATION';portalHistory_(inv,account,'REPRICE',reason);
   } else if(action==='pay'){
    if(!portalFinance_(account)||inv.status!=='APPROVED')throw Error('Hanya Finance yang dapat menandai invoice disetujui sebagai Paid.');
+   portalAssertAmounts_(inv,true);
    var paymentDate=recordDate_(input.paymentDate);
    var reference=recordText_(input.reference,'Referensi pembayaran',200),proof=null;
    if(!input.paymentFile)throw Error('Bukti transfer wajib diunggah sebelum konfirmasi pembayaran.');
