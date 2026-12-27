@@ -863,6 +863,45 @@ body.signed-in{background:#e5eeea}
 #workspace .status[data-status="APPROVED"],#workspace .status[data-status="PAID"]{background:#cfeade;color:#075743}
 #workspace .status[data-status="REVISION"],#workspace .status[data-status="CONFIRMATION"]{background:#fff0c8;color:#79510b}
 #workspace .status[data-status="REJECTED"]{background:#fbe0dd;color:#9b2926}
+</style>
+<style id="blue-connect-enterprise-polish">
+:root{--surface:#fff;--surface-soft:#f3f8f5;--line:#b8ccc4;--accent:#076d62;--ink:#132f35;--muted:#4d646b}
+body.signed-in{background:#e5eeea}
+#workspace .card{border-radius:12px;box-shadow:none}
+#workspace .panel-heading,#workspace .dashboard-heading{gap:16px;padding-bottom:14px;border-bottom:1px solid #dce7e1}
+#workspace .panel-heading h2,#workspace .dashboard-heading h2{letter-spacing:-.035em;font-weight:700}
+#workspace .panel-heading p,#workspace .dashboard-heading p{margin:4px 0 0;color:#4d646b}
+#workspace .table-wrap{border-radius:10px}
+#workspace table thead th{font-weight:650;color:#355a56;background:#f2f7f4}
+#workspace table tbody tr:hover{background:#f7faf8}
+#workspace input,#workspace select,#workspace textarea{border-radius:8px}
+#workspace button:focus-visible,#workspace a:focus-visible{outline:3px solid #3b9a89;outline-offset:3px}
+#workspace .invoice-section{border-radius:12px}
+#workspace .invoice-evidence-section .invoice-files li{background:#f3f8f5;border:1px solid #dce7e1;border-radius:8px;padding:10px 12px}
+#workspace .invoice-evidence-section .invoice-file-name{overflow-wrap:anywhere;min-width:0}
+#workspace .invoice-progress-note{color:#4d646b}
+#workspace .workspace-intro .eyebrow{font-size:11px;letter-spacing:.04em}
+#workspace .summary-grid .summary-item,#dashboardContent .refresh-kpi{border-radius:12px;box-shadow:none}
+#workspace .dashboard-chart{border-radius:12px;box-shadow:none}
+#dashboardContent .dashboard-focus{background:#153f3e;color:#fff;border:1px solid #153f3e;border-radius:12px;padding:18px 22px;margin:0 0 18px}
+#dashboardContent .focus-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+#dashboardContent .focus-head h3{color:#fff;margin:0 0 4px;font-size:18px;letter-spacing:-.3px}
+#dashboardContent .focus-head p{color:#c4ded7;font-size:12px;margin:0;line-height:1.4}
+#dashboardContent .focus-head>strong{font-size:30px;font-weight:700;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+#dashboardContent .focus-head small{font-weight:400;font-size:13px;color:#c4ded7}
+#dashboardContent .focus-visual{display:flex;background:#2d5654;height:9px;gap:3px;overflow:hidden;border-radius:5px;margin-bottom:14px}
+#dashboardContent .focus-visual i{display:block;min-width:0;border-radius:2px}
+#dashboardContent .focus-empty{width:100%;background:#2d5654}
+#dashboardContent .focus-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#workspace #dashboardContent .focus-options button{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;color:#fff;background:#244e4c;border:1px solid #345e5b;border-radius:8px;min-width:0;padding:10px 11px;font-size:12px;line-height:1.3;min-height:44px;box-shadow:none}
+#workspace #dashboardContent .focus-options button:hover:not(:disabled){background:#356460}
+#workspace #dashboardContent .focus-options button:disabled{opacity:.8;cursor:default}
+#dashboardContent .focus-key{width:9px;height:9px;border-radius:2px}
+#dashboardContent .focus-options b{font-size:16px;font-variant-numeric:tabular-nums}
+#workspace #dashboardContent .focus-options button:focus-visible{outline:3px solid #a9ebdb;outline-offset:2px}
+@media(min-width:721px){#workspace nav{background:#163d3e!important;box-shadow:none!important;border:1px solid #214c4c!important;border-radius:12px!important}#workspace nav .desktop-nav-caption{letter-spacing:.08em!important}}
+@media(max-width:760px){#dashboardContent .dashboard-focus{padding:16px 14px;margin-bottom:14px}#dashboardContent .focus-head h3{font-size:16px}#dashboardContent .focus-head>strong{font-size:25px}#dashboardContent .focus-options{grid-template-columns:repeat(2,minmax(0,1fr))}#workspace #dashboardContent .focus-options button{padding:9px 8px;min-height:43px;font-size:11px}#workspace .panel-heading,#workspace .dashboard-heading{padding-bottom:12px}#workspace .card{border-radius:12px}}
+@media(prefers-reduced-motion:reduce){#workspace *,#workspace *::before,#workspace *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head><body><header><strong class="portal-brand"><img class="portal-brand-mark portal-brand-image" src="/icons/payment-logo-transparent-v4.png" alt="" width="42" height="42"><span>BLUE CONNECT<small>Portal Invoice</small></span></strong><span id="identity"></span><button type="button" id="installInvoice" class="secondary" hidden>Pasang aplikasi</button></header><main>
 <section id="loadingPanel" hidden aria-hidden="true"></section>
 <section id="sessionPanel" class="card auth" hidden><p id="sessionText" role="status"></p><button id="retrySession" type="button" hidden>Coba kembali</button></section><section id="authPanel" class="card auth" hidden><aside class="auth-brand"><img class="auth-payment-logo" src="/icons/payment-logo-transparent-v4.png" alt="Blue Connect" width="104" height="104"><div class="auth-wordmark">BLUE CONNECT<span>PORTAL INVOICE</span></div></aside><div class="auth-content"><h1 id="authTitle">Selamat datang kembali</h1><p>Masuk untuk melanjutkan ke portal invoice.</p><form id="authForm"><div id="registerNameField" hidden><label for="registerName">Nama lengkap</label><input id="registerName" maxlength="120" autocomplete="name"></div><div><label for="email">Email</label><input id="email" type="email" required autocomplete="username" placeholder="Masukkan email"></div><div><label for="password">Password</label><div class="password-field"><input id="password" type="password" minlength="6" maxlength="128" required autocomplete="current-password" placeholder="Masukkan password"><button id="togglePassword" class="secondary" type="button" aria-controls="password" aria-pressed="false" aria-label="Tampilkan sandi">Tampilkan</button></div><p class="muted" id="registrationPasswordHint" hidden>Gunakan minimal 6 karakter. Jangan gunakan password akun Google Anda.</p></div><div id="passwordConfirmField" hidden><label for="passwordConfirm">Ulangi password</label><input id="passwordConfirm" type="password" autocomplete="new-password"></div><button id="authSubmit">Masuk</button></form><p class="auth-help">Lupa password? Hubungi Admin.</p><div class="auth-switch"><span id="authSwitchPrompt">Belum punya akun?</span><div class="tabs"><button id="loginTab" type="button" aria-pressed="true">Masuk</button><button id="registerTab" class="secondary" type="button" aria-pressed="false">Daftar sebagai Pemohon</button></div></div><button type="button" id="installInvoiceLogin" class="auth-install-button" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>Instal aplikasi di HP</button><p class="muted" id="registrationRoleHint" hidden>Pendaftaran ini untuk Pemohon. Akun Finance dan Admin dibuat oleh Admin.</p></div></section>
@@ -978,6 +1017,7 @@ function renderDashboard(d){
  renderDashboardRefreshed(d);
  if(mobile){const summary=box.querySelector('.refresh-kpis');box.classList.remove('dashboard-refresh');renderDashboardMobileLegacy(d);const previous=box.querySelector('.dashboard-metrics');if(previous&&summary)previous.replaceWith(summary);box.classList.add('dashboard-mobile-legacy');}
  applyDashboardRole(d,mobile);
+ renderDashboardFocus(d);
 }
 matchMedia('(max-width:760px)').addEventListener('change',()=>{if(dashboardData)renderDashboard(dashboardData);});
 function renderDashboardMobileLegacy(d){renderDashboardVisualBase(d);const box=byId('dashboardContent'),find=title=>Array.from(box.querySelectorAll('.dashboard-chart')).find(c=>c.querySelector('h3')?.textContent===title),trend=find('Tren pengajuan dan pembayaran');
@@ -1009,6 +1049,16 @@ function applyDashboardRole(d,mobile){
  const projects=box.querySelector('.refresh-projects')||find('Perbandingan proyek');if(projects){projects.innerHTML=dashboardProjectComposition(d);projects.querySelectorAll('[data-dashboard-project]').forEach(button=>button.onclick=()=>showDashboardDrilldown('project',button.dataset.dashboardProject));}
  if(!d.aging.some(age=>age.count||age.amount)){const aging=box.querySelector('.refresh-aging')||find('Umur tagihan belum dibayar');if(aging)aging.remove();const note=document.createElement('p');note.className='dashboard-quiet-state';note.textContent='Tidak ada tagihan yang menunggu pembayaran.';const summary=box.querySelector('.refresh-kpis');if(summary)summary.after(note);}
  box.querySelectorAll('.refresh-bottom-grid,.dashboard-columns').forEach(node=>{if(!node.children.length)node.remove();});
+}
+function renderDashboardFocus(d){
+ const box=byId('dashboardContent'),summary=box.querySelector('.refresh-kpis');if(!summary)return;
+ const counts=dashboardRefreshModel(d).statusCounts,role=dashboardCurrentRole();
+ const choices=role==='FINANCE'?[['APPROVED','Siap dibayar','#76d6bd'],['SUBMITTED','Menunggu review','#9ebfcb'],['CONFIRMATION','Konfirmasi nilai','#f0c679'],['REVISION','Revisi','#eaa89d']]:role==='PEMOHON'?[['REVISION','Perlu revisi','#eaa89d'],['CONFIRMATION','Konfirmasi nilai','#f0c679'],['SUBMITTED','Menunggu review','#9ebfcb'],['APPROVED','Siap dibayar','#76d6bd']]:[['SUBMITTED','Menunggu review','#9ebfcb'],['CONFIRMATION','Konfirmasi nilai','#f0c679'],['REVISION','Revisi','#eaa89d'],['APPROVED','Siap dibayar','#76d6bd']];
+ const total=choices.reduce((sum,[status])=>sum+(counts[status]||0),0);
+ const strip=document.createElement('section');strip.className='dashboard-focus';strip.setAttribute('aria-label','Antrean invoice aktif pada periode pengajuan');
+ strip.innerHTML='<div class="focus-head"><div><h3>Antrean invoice aktif</h3><p>Menurut periode pengajuan yang dipilih</p></div><strong>'+total+' <small>invoice</small></strong></div><div class="focus-visual" role="img" aria-label="'+esc(choices.map(([key,label])=>label+': '+(counts[key]||0)).join(', '))+'">'+(total?choices.filter(([status])=>counts[status]).map(([key,label,color])=>'<i style="background:'+color+';flex:'+counts[key]+'"></i>').join(''):'<i class="focus-empty"></i>')+'</div><div class="focus-options">'+choices.map(([key,label,color])=>'<button type="button" data-focus-status="'+key+'"'+(counts[key]?'':' disabled')+'><span class="focus-key" style="background:'+color+'"></span><span>'+esc(label)+'</span><b>'+(counts[key]||0)+'</b></button>').join('')+'</div>';
+ summary.after(strip);
+ strip.querySelectorAll('[data-focus-status]').forEach(button=>button.onclick=()=>showDashboardDrilldown('status',button.dataset.focusStatus));
 }
 function dashboardProjectComposition(d){
  const entries=Object.entries(d.projects||{}),total=entries.reduce((sum,[,value])=>sum+Math.max(0,Number(value)||0),0),colors=['#079d8d','#398cf0','#9367d3','#e7a43a','#e77c45','#cf627b'];let offset=0;
