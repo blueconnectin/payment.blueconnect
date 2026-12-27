@@ -152,6 +152,8 @@ test('custom object and purchase master formats apply equally to primary and add
  assert.equal(invoice.items[3].qty,2);assert.equal(invoice.items[3].amount,8000);
  const reopened=f.ctx.portalDispatch_('get',{id:invoice.id,forEdit:true},f.a);
  assert.equal(reopened.data.additionalItems[1].lineItems.length,2);
+ const promoted={...reopened.data,reimbursementItems:reopened.data.additionalItems[0].reimbursementItems,additionalItems:reopened.data.additionalItems.slice(1)};
+ const savedPromotion=f.ctx.portalDispatch_('draft',{...input,data:promoted},f.a);assert.equal(savedPromotion.total,16000);assert.equal(savedPromotion.items.length,3);
  const invalid=f.input('22222222-2222-4222-8222-222222222222');invalid.data=JSON.parse(JSON.stringify(input.data));invalid.data.additionalItems[1].lineItems[0].quantity=1.5;
  assert.throws(()=>f.ctx.portalDispatch_('draft',invalid,f.a),/QTY|nominal/);
  invalid.data.additionalItems[1].lineItems=[];assert.throws(()=>f.ctx.portalDispatch_('draft',invalid,f.a),/1–100/);
