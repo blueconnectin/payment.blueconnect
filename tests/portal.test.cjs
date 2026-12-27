@@ -121,3 +121,18 @@ test('draft edit bootstrap returns owner data without duplicate scans and reject
  f.ctx.portalWithinRequest_(()=>{const value=f.ctx.portalGet_('Invoice',draft.id);value.status='SUBMITTED';f.ctx.portalPut_('Invoice',draft.id,value);});
  assert.throws(()=>f.ctx.portalDispatch_('get',{id:draft.id,forEdit:true},f.a),/tidak tersedia untuk diedit/);
 });
+
+test('bootstrap matches independent list and notice results with live role and ownership checks',()=>{
+ const f=fixture();f.rate();const invoice=f.ctx.portalDispatch_('draft',f.input(),f.a);
+ f.ctx.portalDispatch_('submit',{id:invoice.id},f.a);
+ const finance=f.ctx.portalAuth_('register',{email:'finance@example.com',name:'Finance',salt:'a'.repeat(24),verifier:'b'.repeat(43),algorithm:'pbkdf2-sha256-100000+hmac-v1'});
+ f.ctx.portalWithinRequest_(()=>{const a=f.ctx.portalGet_('Akun',finance.email);a.role='FINANCE';f.ctx.portalPut_('Akun',finance.email,a);});
+ for(const actor of [f.a,f.b,f.admin,{id:finance.id,email:finance.email,sessionVersion:1}]){
+  const result=f.ctx.portalDispatch_('bootstrap',{},actor);
+  assert.deepEqual(result._initialList.invoices,f.ctx.portalDispatch_('list',{},actor));
+  assert.deepEqual(result._initialList.notices,result.role==='ADMIN'?f.ctx.portalDispatch_('notices',{},actor):[]);
+  assert.equal(result.salt,undefined);assert.equal(result.verifier,undefined);
+ }
+ assert.equal(f.ctx.portalDispatch_('bootstrap',{},f.b)._initialList.invoices.length,0);
+ assert.throws(()=>f.ctx.portalDispatch_('bootstrap',{}, {...f.a,sessionVersion:99}),/Sesi tidak berlaku/);
+});

@@ -239,10 +239,15 @@ function portalEnsureNumber_(invoice){
 }
 function portalDispatch_(action,input,actor){return portalWithinRequest_(function(){return portalDispatchRequest_(action,input,actor);});}
 function portalDispatchRequest_(action,input,actor){
- var readOnly=['me','list','get','accounts','tariffs','archive','pushTargets','dashboard','notices'].indexOf(action)>=0;
+ var readOnly=['me','list','get','accounts','tariffs','archive','pushTargets','dashboard','notices','bootstrap'].indexOf(action)>=0;
  var lock=readOnly?null:LockService.getScriptLock();if(lock)lock.waitLock(30000);
  try {
   var account=portalActor_(actor),admin=portalAdmin_(account);input=input||{};
+  if(action==='bootstrap'){
+   var initial=portalPublic_(account);
+   initial._initialList={invoices:portalDispatch_('list',{},actor),notices:admin?portalDispatch_('notices',{},actor):[]};
+   return initial;
+  }
   if(action==='me')return portalPublic_(account);if(action==='dashboard')return portalDashboard_(account,input);
   if(action==='pushTargets'){var invoice=portalDispatch_('get',{id:input.id},actor),roles=invoice.status==='SUBMITTED'?['ADMIN']:(invoice.status==='APPROVED'?['FINANCE']:[]),targets=portalRows_('Akun').map(function(r){return r.value;}).filter(function(a){return !a.disabled&&(a.id===invoice.owner||roles.indexOf(portalRole_(a))>=0);}).map(function(a){return String(a.id);});return {ids:targets,status:invoice.status,updatedAt:invoice.updatedAt,id:invoice.id};}
 

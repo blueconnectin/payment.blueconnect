@@ -47,7 +47,7 @@ export async function portalRoute(request,env,bridge){
     account=await bridge('portalAuth',{action:'register',email,name:'Admin Proyek',...await hashPassword(input.password,env.AUTH_SECRET)});
    } else if(!account||account.disabled||!await verifyPassword(input.password,account,env.AUTH_SECRET)){await throttle('failure');return json({error:'Email atau password tidak sesuai.'},401);}
    const cookie=await sessionCookie(account,env),actor=await readSession(new Request(request.url,{headers:{cookie:cookie.split(';')[0]}}),env);
-   const [me]=await Promise.all([bridge('portal',{action:'me'},actor),throttle('success')]);return json(me,200,cookie);
+   const [me]=await Promise.all([bridge('portal',{action:input.initial==='list'?'bootstrap':'me'},actor),throttle('success')]);return json(me,200,cookie);
   }catch(error){if(throttleKeys&&route==='/api/auth/register')await throttle('failure').catch(()=>{});return json({error:error.message || 'Login belum berhasil.'},400);}
  }
  if(route==='/api/accounts'){
@@ -68,7 +68,7 @@ export async function portalRoute(request,env,bridge){
   const actor=await readSession(request,env);if(!actor)return json({error:'Silakan masuk terlebih dahulu.'},401);
   if(route==='/api/me'){
    if(request.method!=='GET')return json({error:'Metode tidak didukung.'},405);
-   try{return json(await bridge('portal',{action:'me'},actor));}catch(error){if(/Sesi tidak berlaku|Silakan masuk kembali/.test(error.message||''))return json({error:'Sesi tidak berlaku. Silakan masuk lagi.'},401,clearCookie());return json({error:'Sesi belum dapat diperiksa. Silakan coba kembali.'},503);}
+   try{return json(await bridge('portal',{action:url.searchParams.get('initial')==='list'?'bootstrap':'me'},actor));}catch(error){if(/Sesi tidak berlaku|Silakan masuk kembali/.test(error.message||''))return json({error:'Sesi tidak berlaku. Silakan masuk lagi.'},401,clearCookie());return json({error:'Sesi belum dapat diperiksa. Silakan coba kembali.'},503);}
   }
   if(request.method!=='POST')return json({error:'Metode tidak didukung.'},405);
   if(request.headers.get('origin')!==url.origin)return json({error:'Asal permintaan ditolak.'},403);
