@@ -17,7 +17,7 @@ function price(data){
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.DASHBOARD_CHROME?{executablePath:process.env.DASHBOARD_CHROME}:{})});try{
  for(const width of [390,1440]){
  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];let saved;
- page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.route('https://billing.test/**',route=>{
   const url=new URL(route.request().url());
   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html});
@@ -37,7 +37,7 @@ function price(data){
  await page.locator('#reimbursementRows [data-reimbursement-amount]').first().fill('12000');
  await page.locator('#savePrimaryItem').click();
  await page.waitForFunction(()=>document.getElementById('draftStatus').dataset.state==='saved');
- assert.equal(saved.total,12000);
+ assert.equal(saved.total,12000);console.log('PASS primary custom amount '+width);
  await page.locator('#addAdditionalItem').click();
  let editor=page.locator('#itemEditPage .additional-item-card');
  await editor.locator('[data-field=type]').selectOption('Custom Receipt');
@@ -49,7 +49,7 @@ function price(data){
  await editor.locator('[data-additional-reimbursement-amount]').nth(1).fill('2000');
  await editor.locator('[data-save-additional]').click();
  await page.waitForFunction(()=>document.getElementById('draftStatus').dataset.state==='saved');
- assert.equal(saved.data.additionalItems[0].detailMode,'object_amount');assert.equal(saved.total,17000);
+ assert.equal(saved.data.additionalItems[0].detailMode,'object_amount');assert.equal(saved.total,17000);console.log('PASS additional custom amount '+width);
  await page.locator('#addAdditionalItem').click();editor=page.locator('#itemEditPage .additional-item-card');
  await editor.locator('[data-field=type]').selectOption('Custom Goods');
  assert.equal(await editor.locator('[data-field=dateStart]').isVisible(),false);
@@ -65,7 +65,7 @@ function price(data){
  await editor.locator('[data-additional-item-unit-price]').nth(1).fill('1000');
  await editor.locator('[data-save-additional]').click();
  await page.waitForFunction(()=>document.getElementById('draftStatus').dataset.state==='saved');
- assert.equal(saved.data.additionalItems[1].detailMode,'object_quantity_price');assert.equal(saved.total,28000);
+ assert.equal(saved.data.additionalItems[1].detailMode,'object_quantity_price');assert.equal(saved.total,28000);console.log('PASS additional purchase '+width);
  const id=saved.id;await page.goto('https://billing.test/?invoice='+id);
  await page.waitForFunction(()=>document.getElementById('draftStatus').dataset.state==='saved');
  assert.equal(await page.evaluate(()=>window.testReadAdditionalItems()[1].lineItems.length),2);
