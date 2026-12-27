@@ -96,3 +96,7 @@ Nomor file mengikuti urutan lampiran yang dipilih: `Lampiran 01` sampai `Lampira
 Portal mendukung role **Admin, Finance, dan Pemohon**. Pemohon dapat mendaftar mandiri; Admin membuat dan mengelola akun ketiga role. Finance mencatat pembayaran invoice disetujui menjadi **Paid**, lengkap dengan tanggal/referensi pembayaran dan riwayat. Lihat [panduan portal](CONNECT_PORTAL.md) untuk hak akses dan alurnya.
 
 Admin dapat mengelola jenis proyek, pekerjaan Projek, dan satuan melalui tab **Master**. Pilihan **Permit** dan **HC** sudah tersedia; tetapkan harga per jenis proyek pada tab **Tarif** sebelum digunakan untuk pengajuan bernilai otomatis.
+
+### Akses lampiran portal
+
+Portal login menyediakan unduhan lampiran per invoice melalui path /api/invoice-attachment; server memeriksa sesi, akses invoice dan indeks lampiran yang tercatat sebelum membaca berkas. PDF/gambar dapat dipratinjau; dokumen Office diunduh. QR PDF baru membuka detail invoice setelah login. PDF lama memakai tautan Drive lama dan akan menggunakan template terbaru ketika diunduh kembali. Unggahan baru terikat akun; pengguna yang sedang mengunggah draft tanpa asosiasi lama pada saat rilis mungkin perlu memilih ulang bukti. Form anonim hanya untuk konfigurasi portal nonaktif yang memang diotorisasi. Periksa akses pemohon, admin dan finance serta kebutuhan tautan historis sebelum mencabut akses Drive publik; jangan membuka folder untuk umum guna memperbaiki kegagalan login.

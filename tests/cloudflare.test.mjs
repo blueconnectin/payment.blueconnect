@@ -39,3 +39,22 @@ test('asset responses are not modified with API timing',async()=>{
  assert.equal(response.headers.get('Server-Timing'),null);
  assert.equal(await response.text(),'form');
 });
+
+test('protected attachment endpoint accepts only an authenticated invoice reference and sends private binary',async()=>{
+ const {sessionCookie}=await import('../cloudflare/auth.mjs');
+ const authEnv={...env,PORTAL_ENABLED:'true',AUTH_SECRET:'test-secret-at-least-thirty-two-characters'};
+ const cookie=await sessionCookie({id:'applicant',email:'applicant@example.com',name:'Applicant'},authEnv);
+ let calls=0;
+ const upstream=async(url,options)=>{calls++;const payload=JSON.parse(JSON.parse(options.body).payload);
+  assert.equal(payload.actor.id,'applicant');assert.deepEqual(payload.input,{action:'attachment',id:'invoice-1',kind:'evidence',index:0});
+  return Response.json({ok:true,data:{name:'evidence.pdf',type:'application/pdf',base64:Buffer.from('%PDF-test').toString('base64')}});
+ };
+ const url=origin+'/api/invoice-attachment?id=invoice-1&kind=evidence&index=0';
+ assert.equal((await handle(new Request(url),authEnv,upstream)).status,401);assert.equal(calls,0);
+ assert.equal((await handle(new Request(url.replace('index=0','index=10'),{headers:{cookie}}),authEnv,upstream)).status,400);assert.equal(calls,0);
+ const resp=await handle(new Request(url,{headers:{cookie}}),authEnv,upstream);
+ assert.equal(resp.status,200);assert.equal(await resp.text(),'%PDF-test');assert.match(resp.headers.get('content-disposition'),/^attachment/);assert.match(resp.headers.get('cache-control'),/no-store/);
+ const preview=await handle(new Request(url+'&preview=1',{headers:{cookie}}),authEnv,upstream);assert.match(preview.headers.get('content-disposition'),/^inline/);
+ const denied=await handle(new Request(url,{headers:{cookie}}),authEnv,async()=>Response.json({ok:false,error:'internal-private-details'}));
+ assert.equal(denied.status,404);assert.ok(!(await denied.text()).includes('internal-private-details'));
+});

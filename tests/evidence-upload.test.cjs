@@ -24,3 +24,14 @@ test('metadata corrections rename only the upload session folder without reuploa
 test('invalid folder metadata is rejected before creating a folder',()=>{const f=setup(),input=f.input();input.metadata={applicant:'Dani',requestType:'Sales',requestDate:'2026-02-30'};assert.throws(()=>f.ctx.uploadEvidence(input),/Tanggal/);assert.equal(f.folders.length,0)});
 
 test('file names follow folder with stable attachment numbers and preserved extensions',()=>{const f=setup(),input=f.input();input.metadata={applicant:'Dani',requestType:'Sales',requestDate:'2026-10-31'};input.files=Array.from({length:10},(_,i)=>({...input.files[0],name:'original-'+i+(i%2?'.PDF':'.pdf')}));const result=f.ctx.uploadEvidence(input);assert.equal(f.created[0].blob.name,'Dani - Sales - 2026-10-31 - Lampiran 01.pdf');assert.equal(f.created[9].blob.name,'Dani - Sales - 2026-10-31 - Lampiran 10.pdf');assert.equal(result[0].name,f.created[0].blob.name);input.metadata.applicant='Dani Tim';f.ctx.uploadEvidence(input);assert.equal(f.created.length,10);assert.equal(f.created[9].name,'Dani Tim - Sales - 2026-10-31 - Lampiran 10.pdf');const change={requestId:input.requestId,folderUrl:result[0].folderUrl,metadata:{...input.metadata,requestType:'Instalasi ODC'}};f.ctx.updateEvidenceFolder(change);assert.equal(f.created[0].name,'Dani Tim - Instalasi ODC - 2026-10-31 - Lampiran 01.pdf');assert.equal(f.created[9].name,'Dani Tim - Instalasi ODC - 2026-10-31 - Lampiran 10.pdf')});
+
+test('authenticated upload retries are isolated by account even with identical client request IDs',()=>{
+ const f=setup(),input=f.input();
+ const a=f.ctx.uploadEvidence_(input,false,null,'actor-a');
+ assert.equal(f.ctx.uploadEvidence_(input,false,null,'actor-a')[0].folderUrl,a[0].folderUrl);
+ const b=f.ctx.uploadEvidence_(input,false,null,'actor-b');
+ assert.notEqual(a[0].folderUrl,b[0].folderUrl);
+ const rename={requestId:input.requestId,folderUrl:a[0].folderUrl,metadata:{applicant:'Other',requestType:'Sales',requestDate:'2026-10-31'}};
+ assert.throws(()=>f.ctx.updateEvidenceFolder_(rename,'actor-b'),/Bukti bukan milik/);
+ assert.equal(f.ctx.updateEvidenceFolder_(rename,'actor-a').folderUrl,a[0].folderUrl);
+});

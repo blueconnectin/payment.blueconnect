@@ -12,6 +12,21 @@ export async function portalRoute(request,env,bridge){
  if(route==='/api/auth/config')return json({enabled:authEnabled(env),method:'password'});
  if(!authEnabled(env))return null;
  if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32)return json({error:'Admin perlu mengatur AUTH_SECRET sebelum mengaktifkan portal.'},503);
+ if(route==='/api/invoice-attachment'){
+  if(request.method!=='GET')return json({error:'Gunakan GET.'},405);
+  const actor=await readSession(request,env);if(!actor)return json({error:'Silakan masuk.'},401);
+  const id=url.searchParams.get('id')||'',kind=url.searchParams.get('kind')||'',rawIndex=url.searchParams.get('index');
+  if(!/^[A-Za-z0-9-]{1,100}$/.test(id)||!['evidence','payment'].includes(kind)||(kind==='evidence'&&!/^[0-9]$/.test(rawIndex||'')))return json({error:'Lampiran tidak valid.'},400);
+  try{
+   const file=await bridge('portal',{action:'attachment',id,kind,index:kind==='evidence'?Number(rawIndex):null},actor);
+   const types=['application/pdf','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+   if(!file||!types.includes(file.type)||typeof file.name!=='string'||typeof file.base64!=='string'||file.base64.length>6990512)throw Error('Invalid');
+   const bytes=Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0));if(!bytes.length||bytes.length>5*1024*1024)throw Error('Invalid');
+   const inline=url.searchParams.get('preview')==='1'&&/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type);
+   const safeName=file.name.replace(/[\r\n\x00-\x1f\x7f"\\/]/g,'_').slice(0,180);
+   return new Response(bytes,{headers:{'Content-Type':file.type,'Content-Disposition':(inline?'inline':'attachment')+'; filename="'+safeName.replace(/[^ -~]/g,'_')+'"; filename*=UTF-8\'\''+encodeURIComponent(safeName).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16)),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'none'; frame-ancestors 'self'; sandbox",'Referrer-Policy':'no-referrer'}});
+  }catch{return json({error:'Lampiran tidak dapat dibuka untuk akun ini.'},404);}
+ }
  const authPaths=['/api/auth/login','/api/auth/register','/api/auth/logout','/api/auth/password'];
  if(authPaths.includes(route)){
   if(request.method!=='POST')return json({error:'Gunakan POST.'},405);

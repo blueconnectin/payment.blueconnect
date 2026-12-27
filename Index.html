@@ -746,7 +746,7 @@ async function showReview(options={}) {
  const summary=document.getElementById('summary');
  const title = document.createElement('dt');title.textContent = 'Bukti pengajuan';
  const links = document.createElement('dd');
- const folderLink = document.createElement('a');folderLink.href = uploadedEvidence[0].folderUrl;folderLink.target = '_blank';folderLink.rel = 'noopener noreferrer';folderLink.textContent = 'Buka seluruh bukti (' + uploadedEvidence.length + ' file)';links.append(folderLink);summary.append(title,links);
+ const folderLink = document.createElement('a');folderLink.href = portalMode ? '/#page=detail&id='+encodeURIComponent(portalDraftId) : uploadedEvidence[0].folderUrl;folderLink.target = '_blank';folderLink.rel = 'noopener noreferrer';folderLink.textContent = 'Buka seluruh bukti (' + uploadedEvidence.length + ' file)';links.append(folderLink);summary.append(title,links);
  review.hidden = false;
  form.hidden = true;
  document.getElementById('reviewTitle').focus();
