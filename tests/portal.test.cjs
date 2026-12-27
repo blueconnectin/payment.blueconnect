@@ -210,3 +210,18 @@ test('unbound upload cannot be claimed by another authenticated account',()=>{
  const stored=f.ctx.portalDispatch_('draft',f.input(),f.a);
  assert.equal(stored.evidence[0].fileId,'proof');
 });
+
+test('invoice reconciliation gate rejects corrupt subtotal or total before submission, approval, payment',()=>{
+ const f=fixture();f.rate();const draft=f.ctx.portalDispatch_('draft',f.input(),f.a);
+ const bad=f.ctx.portalGet_('Invoice',draft.id);bad.items[0].amount+=1;f.ctx.portalPut_('Invoice',draft.id,bad);
+ assert.throws(()=>f.ctx.portalDispatch_('submit',{id:draft.id},f.a),/Subtotal invoice/);
+ assert.equal(f.ctx.portalGet_('Invoice',draft.id).status,'DRAFT');
+ f.ctx.portalPut_('Invoice',draft.id,draft);f.ctx.portalDispatch_('submit',{id:draft.id},f.a);
+ const submitted=f.ctx.portalGet_('Invoice',draft.id);submitted.total+=1;f.ctx.portalPut_('Invoice',draft.id,submitted);
+ assert.throws(()=>f.ctx.portalDispatch_('review',{id:draft.id,decision:'APPROVED'},f.admin),/Total invoice tidak sesuai/);assert.equal(f.pdfs(),0);
+ submitted.total-=1;f.ctx.portalPut_('Invoice',draft.id,submitted);f.ctx.portalDispatch_('review',{id:draft.id,decision:'APPROVED'},f.admin);
+ const finance=f.ctx.portalAuth_('createAccount',{actor:f.admin,email:'finance-integrity@example.com',name:'Finance test',role:'FINANCE',salt:'a'.repeat(24),verifier:'b'.repeat(43),algorithm:'pbkdf2-sha256-100000+hmac-v1'});
+ const actor={id:finance.id,email:finance.email,sessionVersion:1};const approved=f.ctx.portalGet_('Invoice',draft.id);approved.total+=3;f.ctx.portalPut_('Invoice',draft.id,approved);
+ assert.throws(()=>f.ctx.portalDispatch_('pay',{id:draft.id},actor),/Total invoice tidak sesuai/);
+ assert.equal(f.ctx.portalGet_('Invoice',draft.id).status,'APPROVED');
+});

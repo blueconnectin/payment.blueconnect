@@ -50,6 +50,12 @@ if(role!=='FINANCE'){
  assert.equal(await contact.getAttribute('rel'),'noopener noreferrer');
 }
 assert.equal(await page.locator('.invoice-history-link').count(),0);
+const history=page.locator('.invoice-activity-history');
+assert.equal(await history.getAttribute('open'),null);
+await history.locator('summary').click();
+assert.match(await history.locator('ol').innerText(),/Pengajuan dikirim/);
+await history.locator('summary').click();
+
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'detail overflow '+role+' '+width);
 if(role==='FINANCE'){
  await page.locator('nav [data-page="profile"]').click();
