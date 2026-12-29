@@ -39,12 +39,12 @@ export async function portalRoute(request,env,bridge,fetchIdentity=fetch){
   if(typeof token!=='string'||token.length>16000||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(token))return json({error:'PORTAL_ACCESS_DENIED'},403);
   let identity;
   try{
-   const proof=await fetchIdentity('https://mobile.blueconnect.id/api/payment/identity',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(12000),cache:'no-store'});
+   const proof=await fetchIdentity('https://mobile.blueconnect.id/api/payment/identity',{method:'GET',headers:{Authorization:'Bearer '+token,'Cache-Control':'no-store, no-cache','Pragma':'no-cache'},redirect:'manual',signal:AbortSignal.timeout(12000)});
    if([401,403].includes(proof.status))return json({error:'PORTAL_ACCESS_DENIED'},403);
    if(!proof.ok){console.warn('Payment central identity HTTP',proof.status);return json({error:'PORTAL_UNAVAILABLE'},503);}
    identity=await proof.json();
    if(identity?.audience!=='blueconnect-payment'||typeof identity.uid!=='string'||!identity.uid||identity.uid.length>128||typeof identity.portalAdmin!=='boolean'||!Number.isInteger(identity.expiresAt)||identity.expiresAt<=Math.floor(Date.now()/1000))return json({error:'PORTAL_ACCESS_DENIED'},403);
-  }catch(error){console.warn('Payment central identity transport failure',error?.name||'Error');return json({error:'PORTAL_UNAVAILABLE'},503);}
+  }catch(error){console.warn('Payment central identity transport failure',error?.name||'Error',/cache/i.test(String(error?.message||''))?'cache-option':/redirect/i.test(String(error?.message||''))?'redirect':/fetch|network/i.test(String(error?.message||''))?'network':'request');return json({error:'PORTAL_UNAVAILABLE'},503);}
   try{
    let native;
    if(route==='/api/auth/bci-link'){
