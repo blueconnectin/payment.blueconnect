@@ -225,3 +225,27 @@ test('invoice reconciliation gate rejects corrupt subtotal or total before submi
  assert.throws(()=>f.ctx.portalDispatch_('pay',{id:draft.id},actor),/Total invoice tidak sesuai/);
  assert.equal(f.ctx.portalGet_('Invoice',draft.id).status,'APPROVED');
 });
+
+test('BCI linking preserves native roles and invoice ownership; never creates an account or promotes an applicant',()=>{
+ const f=fixture(),finance=managed(f,'fin@example.test','FINANCE'),other=managed(f,'other-fin@example.test','FINANCE');
+ const identity=(uid,portalAdmin=false)=>({audience:'blueconnect-payment',uid,portalAdmin,expiresAt:Math.floor(Date.now()/1000)+300});
+ const link=(actor,id,extra={})=>f.ctx.portalAuth_('centralLink',{identity:id,confirmed:true,email:actor.email,nativeId:actor.id,nativeVersion:actor.sessionVersion,...extra});
+ assert.throws(()=>link(f.a,identity('one')),/PORTAL_ACCESS_DENIED/);
+ assert.throws(()=>link(f.admin,identity('one')),/PORTAL_ACCESS_DENIED/);
+ assert.throws(()=>link(finance,identity('one'),{nativeVersion:99}),/PORTAL_ACCESS_DENIED/);
+ assert.throws(()=>link(finance,identity('one'),{confirmed:false}),/PORTAL_ACCESS_DENIED/);
+ assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('one')}),/PORTAL_LINK_REQUIRED/);
+ f.rate();const invoice=f.ctx.portalDispatch_('draft',f.input(),f.a);f.ctx.portalDispatch_('submit',{id:invoice.id},f.a);
+ const linked=link(finance,identity('one'));assert.equal(linked.role,'FINANCE');assert.equal(linked.id,finance.id);
+ assert.equal(f.ctx.portalDispatch_('me',{},linked).role,'FINANCE');assert.equal(f.ctx.portalDispatch_('get',{id:invoice.id},linked).owner,f.a.id);
+ assert.throws(()=>link(other,identity('one')),/PORTAL_LINK_CONFLICT/);assert.throws(()=>link(finance,identity('two')),/PORTAL_LINK_CONFLICT/);
+ assert.equal(f.ctx.portalAuth_('centralLogin',{identity:identity('one')}).centralLinkId,linked.centralLinkId);
+ assert.throws(()=>f.ctx.portalAuth_('centralUnlink',{actor:finance,email:finance.email}),/Hanya admin/);
+ f.ctx.portalAuth_('centralUnlink',{actor:f.admin,email:finance.email});assert.throws(()=>f.ctx.portalDispatch_('me',{},linked),/Sesi tidak berlaku/);
+ assert.equal(f.ctx.portalDispatch_('me',{},finance).role,'FINANCE');assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('one')}),/PORTAL_LINK_REQUIRED/);
+ const adminLinked=link(f.admin,identity('admin',true));assert.equal(adminLinked.role,'ADMIN');assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('admin')}),/PORTAL_ACCESS_DENIED/);
+ assert.equal(f.ctx.portalDispatch_('accounts',{},f.admin).find(x=>x.id===f.admin.id).centralLinked,true);
+ f.ctx.portalAuth_('resetPassword',{actor:f.admin,email:f.admin.email,salt:'a'.repeat(24),verifier:'c'.repeat(43),algorithm:'pbkdf2-sha256-100000+hmac-v1'});
+ assert.throws(()=>f.ctx.portalDispatch_('me',{},adminLinked),/Sesi tidak berlaku/);
+ assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('admin',true)}),/PORTAL_LINK_REQUIRED/);
+});

@@ -94,7 +94,7 @@ function portalRole_(account){return account.role|| (account.email==='blueconeci
 function portalAdmin_(account){return portalRole_(account)==='ADMIN';}
 function portalFinance_(account){return portalRole_(account)==='FINANCE';}
 function portalRoleInput_(role){if(['ADMIN','FINANCE','PEMOHON'].indexOf(role)<0)throw Error('Role akun tidak valid.');return role;}
-function portalAccountView_(account){var view=portalPublic_(account);view.disabled=!!account.disabled;view.createdAt=account.createdAt;return view;}
+function portalAccountView_(account){var view=portalPublic_(account);view.disabled=!!account.disabled;view.centralLinked=!!account.centralLink;view.createdAt=account.createdAt;return view;}
 function portalRequireAdmin_(actor){var account=portalActor_(actor);if(!portalAdmin_(account))throw Error('Hanya admin yang dapat mengelola akun.');return account;}
 function portalHashInput_(input){if(!/^[A-Za-z0-9_-]{16,100}$/.test(input.salt||'')||!/^[A-Za-z0-9_-]{40,100}$/.test(input.verifier||'')||input.algorithm!=='pbkdf2-sha256-100000+hmac-v1')throw Error('Hash password tidak valid.');}
 function portalAccountEmail_(value){var email=recordText_(value,'Email',254).trim().toLowerCase();if(!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Email tidak valid.');return email;}
@@ -102,11 +102,11 @@ function portalSaveAccount_(input,actor){
  portalRequireAdmin_(actor);var user=portalGet_('Akun',portalAccountEmail_(input.email));if(!user)throw Error('Akun tidak ditemukan.');
  var role=portalRoleInput_(input.role),name=recordText_(input.name,'Nama',120);if(typeof input.disabled!=='boolean')throw Error('Status akun tidak valid.');
  if(portalAdmin_(user)&&!user.disabled&&(role!=='ADMIN'||input.disabled)&&!portalRows_('Akun').some(function(r){return r.value.id!==user.id&&portalAdmin_(r.value)&&!r.value.disabled;}))throw Error('Minimal satu Admin aktif harus dipertahankan.');
- user.role=role;user.name=name;user.disabled=input.disabled;user.sessionVersion=(user.sessionVersion||1)+1;user.updatedAt=new Date().toISOString();user.updatedBy=actor.email;portalPut_('Akun',user.email,user);return portalAccountView_(user);
+ if(role!==portalRole_(user)||input.disabled)delete user.centralLink;user.role=role;user.name=name;user.disabled=input.disabled;user.sessionVersion=(user.sessionVersion||1)+1;user.updatedAt=new Date().toISOString();user.updatedBy=actor.email;portalPut_('Akun',user.email,user);return portalAccountView_(user);
 }
 function portalPublic_(account){return {id:account.id,email:account.email,name:account.name,role:portalRole_(account),profile:account.profile||null};}
 function portalComplete_(profile){return !!(profile&&profile.name&&profile.phone&&profile.address&&profile.bank&&profile.accountNumber&&profile.accountOwner);}
-function portalActor_(actor){if(!actor||!actor.id||!actor.email)throw Error('Silakan masuk kembali.');var a=portalGet_('Akun',actor.email);if(!a||a.id!==actor.id||(a.sessionVersion||1)!==actor.sessionVersion||a.disabled)throw Error('Sesi tidak berlaku.');return a;}
+function portalActor_(actor){if(!actor||!actor.id||!actor.email)throw Error('Silakan masuk kembali.');var a=portalGet_('Akun',actor.email);if(!a||a.id!==actor.id||(a.sessionVersion||1)!==actor.sessionVersion||a.disabled||(actor.centralLinkId&&(!a.centralLink||a.centralLink.id!==actor.centralLinkId||['ADMIN','FINANCE'].indexOf(portalRole_(a))<0)))throw Error('Sesi tidak berlaku.');return a;}
 function portalOwn_(account,invoice){if(!invoice||invoice.status==='DELETED'||((invoice.applicantDeletedAt||invoice.applicantDeletePendingAt)&&!portalAdmin_(account))||(!portalAdmin_(account)&&!(portalFinance_(account)&&invoice.status!=='DRAFT')&&invoice.owner!==account.id))throw Error('Pengajuan tidak ditemukan.');return invoice;}
 function portalHistory_(invoice,account,action,note){invoice.updatedAt=new Date().toISOString();invoice.history=invoice.history||[];invoice.history.push({at:invoice.updatedAt,by:account.email,action:action,note:note||''});}
 function portalDueDate_(approvedAt){if(!approvedAt)return '';var zone=Session.getScriptTimeZone()||'Asia/Jakarta',parts=Utilities.formatDate(new Date(approvedAt),zone,'yyyy-MM-dd').split('-'),date=new Date(Date.UTC(Number(parts[0]),Number(parts[1])-1,Number(parts[2])+3));return Utilities.formatDate(date,'UTC','yyyy-MM-dd');}
@@ -118,6 +118,32 @@ function portalAuthRequest_(action,input){
  try {
   var props=PropertiesService.getScriptProperties();
   if(action==='lookup')return portalCredential_(input);
+  // This operation is reachable only through the signed Worker bridge. The
+  // Worker verifies central membership and the native password before pairing.
+  if(action==='centralLink'||action==='centralLogin'){
+   var identity=input.identity;
+   if(!identity||identity.audience!=='blueconnect-payment'||typeof identity.uid!=='string'||!identity.uid||identity.uid.length>128||!Number.isInteger(identity.expiresAt)||identity.expiresAt<=Math.floor(Date.now()/1000)||typeof identity.portalAdmin!=='boolean')throw Error('PORTAL_ACCESS_DENIED');
+   var matches=portalRows_('Akun').filter(function(row){return row.value.centralLink&&row.value.centralLink.uid===identity.uid;});
+   if(matches.length>1)throw Error('PORTAL_LINK_CONFLICT');
+   var native;
+   if(action==='centralLink'){
+    if(input.confirmed!==true)throw Error('PORTAL_ACCESS_DENIED');
+    native=portalGet_('Akun',portalAccountEmail_(input.email));
+    if(!native||native.id!==input.nativeId||(native.sessionVersion||1)!==input.nativeVersion||native.disabled)throw Error('PORTAL_ACCESS_DENIED');
+    if(['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin))throw Error('PORTAL_ACCESS_DENIED');
+    if((matches.length&&matches[0].value.id!==native.id)||(native.centralLink&&native.centralLink.uid!==identity.uid))throw Error('PORTAL_LINK_CONFLICT');
+    if(!native.centralLink){native.centralLink={id:Utilities.getUuid(),uid:identity.uid,createdAt:new Date().toISOString()};portalPut_('Akun',native.email,native);}
+   }else{
+    if(!matches.length)throw Error('PORTAL_LINK_REQUIRED');
+    native=matches[0].value;
+    if(native.disabled||['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin))throw Error('PORTAL_ACCESS_DENIED');
+   }
+   return {id:native.id,email:native.email,name:native.name,role:portalRole_(native),sessionVersion:native.sessionVersion||1,centralLinkId:native.centralLink.id};
+  }
+  if(action==='centralUnlink'){
+   portalRequireAdmin_(input.actor);var target=portalGet_('Akun',portalAccountEmail_(input.email));if(!target)throw Error('Akun tidak ditemukan.');
+   delete target.centralLink;portalPut_('Akun',target.email,target);return portalAccountView_(target);
+  }
   // Keep the old action during the Apps Script -> Worker rollout.
   if(action==='attempt'){
    var legacyKey='portal-attempt-'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(input.email))),legacyCache=CacheService.getScriptCache(),legacyCount=Number(legacyCache.get(legacyKey)||0);
@@ -137,13 +163,13 @@ function portalAuthRequest_(action,input){
    if(action==='createAccount'){
     if(target)throw Error('Email sudah terdaftar.');
     target={id:Utilities.getUuid(),email:email,name:recordText_(input.name,'Nama',120),role:portalRoleInput_(input.role),sessionVersion:1,createdAt:new Date().toISOString()};
-   }else{if(!target)throw Error('Akun tidak ditemukan.');target.sessionVersion=(target.sessionVersion||1)+1;}
+   }else{if(!target)throw Error('Akun tidak ditemukan.');target.sessionVersion=(target.sessionVersion||1)+1;delete target.centralLink;}
    target.salt=input.salt;target.verifier=input.verifier;target.algorithm=input.algorithm;target.updatedAt=new Date().toISOString();target.updatedBy=input.actor.email;portalPut_('Akun',email,target);return portalAccountView_(target);
   }
   if(action==='password'){
    var user=portalActor_(input.actor);
    if(!/^[A-Za-z0-9_-]{16,100}$/.test(input.salt||'')||!/^[A-Za-z0-9_-]{40,100}$/.test(input.verifier||'')||input.algorithm!=='pbkdf2-sha256-100000+hmac-v1')throw Error('Hash password tidak valid.');
-   user.salt=input.salt;user.verifier=input.verifier;user.algorithm=input.algorithm;user.sessionVersion=(user.sessionVersion||1)+1;portalPut_('Akun',user.email,user);return {id:user.id,email:user.email,name:user.name,sessionVersion:user.sessionVersion};
+   user.salt=input.salt;user.verifier=input.verifier;user.algorithm=input.algorithm;user.sessionVersion=(user.sessionVersion||1)+1;delete user.centralLink;portalPut_('Akun',user.email,user);return {id:user.id,email:user.email,name:user.name,sessionVersion:user.sessionVersion};
   }
   if(action==='register'){
    var existing=portalCredential_(input);if(existing)throw Error('Email sudah terdaftar.');

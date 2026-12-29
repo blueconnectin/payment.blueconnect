@@ -46,7 +46,7 @@ async function handleRequest(request,env,fetchUpstream,timing) {
     if(!response.ok)throw Error('Server pengajuan belum tersedia.');
     const result=await response.json();if(!result.ok)throw Error(result.error||'Permintaan belum berhasil.');return result.data;
   }
-  const portal=await portalRoute(request,env,bridge);if(portal)return portal;
+  const portal=await portalRoute(request,env,bridge,fetchUpstream);if(portal)return portal;
   if(authEnabled(env)&&(route===''||route==='/index.html')) {
     const response=await env.ASSETS.fetch(new Request(new URL('/portal',url),request));
     const headers=new Headers(response.headers);headers.set('Cache-Control','no-store');return new Response(response.body,{status:response.status,headers});
