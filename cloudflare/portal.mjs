@@ -41,10 +41,10 @@ export async function portalRoute(request,env,bridge,fetchIdentity=fetch){
   try{
    const proof=await fetchIdentity('https://mobile.blueconnect.id/api/payment/identity',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(12000),cache:'no-store'});
    if([401,403].includes(proof.status))return json({error:'PORTAL_ACCESS_DENIED'},403);
-   if(!proof.ok)return json({error:'PORTAL_UNAVAILABLE'},503);
+   if(!proof.ok){console.warn('Payment central identity HTTP',proof.status);return json({error:'PORTAL_UNAVAILABLE'},503);}
    identity=await proof.json();
    if(identity?.audience!=='blueconnect-payment'||typeof identity.uid!=='string'||!identity.uid||identity.uid.length>128||typeof identity.portalAdmin!=='boolean'||!Number.isInteger(identity.expiresAt)||identity.expiresAt<=Math.floor(Date.now()/1000))return json({error:'PORTAL_ACCESS_DENIED'},403);
-  }catch{return json({error:'PORTAL_UNAVAILABLE'},503);}
+  }catch(error){console.warn('Payment central identity transport failure',error?.name||'Error');return json({error:'PORTAL_UNAVAILABLE'},503);}
   try{
    let native;
    if(route==='/api/auth/bci-link'){
