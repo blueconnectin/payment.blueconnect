@@ -234,6 +234,69 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #07
  .review-panel .actions #editButton,.review-panel .actions #reviewSaveDraft{font-size:var(--bci-type-label)!important}
 }
 @media(prefers-reduced-motion:reduce){button,summary,a{transition:none!important}}
+</style><style id="invoiceRecoveryLayout">
+#serviceLoadPanel:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;padding:12px!important}
+#serviceLoadText{grid-column:1/-1;line-height:1.5;font-size:14px;color:#405b5e}
+#serviceLoadPanel button:not([hidden]){min-height:44px;padding:8px 10px;font-size:14px;width:100%;white-space:normal;line-height:1.3}
+#serviceLoadPanel button[hidden],#serviceLoadPanel[hidden]{display:none!important}
+</style>
+<style id="invoicePremium">
+/* Approved BCI premium visual system; no external fonts or runtime dependencies. */
+:root{--ink:#15383a;--canvas:#f5f8f6}
+body{background:#f5f8f6!important;color:#15383a}
+main{margin-top:0!important}
+main>section.card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#requestForm{padding:0!important}
+.premium-flow-head{position:relative;isolation:isolate;overflow:hidden;padding:20px 22px 18px;background:radial-gradient(ellipse at 105% -5%,#0c7f70,transparent 67%),#113c40;color:white;border-radius:20px;margin-bottom:18px}
+.premium-flow-head .application-intro{border:0!important;background:transparent!important;padding:0!important;margin:0 0 16px!important;box-shadow:none!important}
+.premium-flow-head .intro-heading{display:flex;align-items:flex-start;gap:12px}
+.premium-flow-head .intro-heading .intro-icon{display:none!important}
+.premium-flow-head .intro-heading h1{font-size:clamp(27px,3vw,34px)!important;font-weight:800!important;color:#fff!important;letter-spacing:-1.15px!important;line-height:1.12!important}
+.premium-flow-head .intro-heading p{display:block!important;color:#c8e1d8!important;font-size:13px!important;line-height:1.4;margin:7px 0 0!important}
+.premium-flow-head .intro-completion{padding-top:11px!important;margin-top:15px!important;border-top:1px solid #ffffff26!important}
+.premium-flow-head .intro-completion .form-heading h2{color:#c8e1da!important}
+.premium-flow-head .form-badge{background:#ffffff13!important;color:#e5faf1!important;border:0!important;border-radius:7px!important;padding:4px 7px!important;font-weight:600}
+.premium-flow-head .progress{height:4px!important;background:#ffffff26!important;border:0!important}
+.premium-flow-head #formProgress{background:#a2e8ce!important}
+.premium-flow-head .draft-status:not([hidden]){color:#d9efe7!important;background:#ffffff0c!important}
+.premium-flow-head .draft-status[data-state=error]{color:#ffe4d9!important;background:#66382f!important}
+.premium-flow-head .wizard-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;margin:0!important}
+.premium-flow-head .wizard-steps button{min-height:62px;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:3px!important;padding:10px 9px!important;border:1px solid #ffffff32!important;border-radius:12px!important;background:#ffffff0b!important;color:#d0e8e1!important;text-align:left;box-shadow:none!important}
+.premium-flow-head .wizard-steps button>span{width:auto!important;height:auto!important;border:0!important;background:transparent!important;color:inherit!important;font-size:11px!important;font-weight:750;line-height:1.2}
+.premium-flow-head .wizard-steps button strong{color:inherit!important;font-size:12px!important;letter-spacing:-.15px;white-space:normal!important}
+.premium-flow-head .wizard-steps button:disabled{opacity:1!important;color:#c8dfd9!important;cursor:not-allowed}
+.premium-flow-head .wizard-steps button[aria-current=step]{background:#e4f7ef!important;border-color:#e4f7ef!important;color:#12463c!important}
+.premium-flow-head .wizard-steps button[aria-current=step] span,.premium-flow-head .wizard-steps button[aria-current=step] strong{color:#12463c!important}
+.premium-flow-head .wizard-steps button.done{background:#ffffff16!important;color:#c6eadb!important}
+.premium-flow-head .wizard-steps button:focus-visible{outline:3px solid #c9ffe9!important}
+#requestForm .form-block,#requestForm .review-panel{background:#fff!important;border:0!important;border-radius:18px!important;box-shadow:0 3px 14px #173b300b!important;padding:20px!important}
+#requestForm .section-title{font-weight:800!important;font-size:19px!important;letter-spacing:-.55px!important;color:#15383a!important}
+#requestForm .section-number{background:#e2f1e9!important;color:#076d62!important;border:0!important;border-radius:12px!important;font-weight:800}
+#requestForm input:not([type=radio]):not([type=checkbox]),#requestForm select,#requestForm textarea{border-color:#c2d8cf!important;border-radius:12px!important;min-height:48px}
+#requestForm label,#requestForm legend{color:#27443e!important;font-weight:700}
+#requestForm input[readonly]{color:#42685d!important;background:#f4f7f5!important}
+#profileAutofillNote{background:transparent!important;color:#526f67!important;padding:4px 4px!important;margin:0 0 12px!important;font-size:12px!important}
+#requestForm .wizard-step-actions{margin-top:16px!important}
+#requestForm .wizard-step-actions [data-wizard-next]{background:#076d62!important;color:#fff!important;border:0!important;min-height:53px!important;border-radius:14px!important;display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:12px 17px!important;box-shadow:0 8px 16px #076d6221!important;font-size:15px!important}
+#requestForm .wizard-step-actions [data-wizard-next]:disabled{box-shadow:none!important}
+#requestForm .wizard-step-actions [data-wizard-next] span{font-size:22px;line-height:1}
+#requestForm .invoice-item-card,#requestForm .additional-item-card{border:1px solid #d4e4db!important;border-radius:14px!important}
+#requestForm .invoice-item-card>summary,#requestForm .additional-item-card>summary{min-height:60px!important}
+#requestForm #addAdditionalItem,#requestForm #reviewButton,#reviewDialog #whatsappButton{border-radius:13px!important}
+@media(max-width:760px){
+ main{padding:0 0 12px!important}
+ #requestForm .premium-flow-head{border-radius:0 0 22px 22px!important;padding:18px 17px 20px!important;margin-bottom:15px!important}
+ #requestForm .premium-flow-head .application-intro{margin-bottom:13px!important}
+ #requestForm .premium-flow-head .intro-heading h1{font-size:29px!important}
+ #requestForm .premium-flow-head .intro-completion{margin-top:11px!important;padding-top:8px!important}
+ #requestForm .premium-flow-head .wizard-steps button{min-height:56px!important;padding:8px!important}
+ #requestForm .premium-flow-head .wizard-steps button strong{font-size:11px!important}
+ #requestForm #invoiceStageInfo,#requestForm #invoiceStageItems,#requestForm #invoiceStagePayment,#requestForm>.submit-area,#requestForm>#serviceLoadPanel,#requestForm>#profileAutofillNote{margin-inline:14px!important}
+ #requestForm #profileAutofillNote{margin-bottom:10px!important}
+ #requestForm .form-block{padding:16px!important}
+ #requestForm .section-title{font-size:19px!important}
+ #requestForm #invoiceStageInfo .wizard-step-actions [data-wizard-next]{width:100%!important}
+}
 </style></head>
 <body>
 
@@ -241,11 +304,11 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #07
 
 <section class="card" aria-label="Formulir pengajuan">
 <p id="applicationRedirect" class="notice" hidden>Pengajuan kini menggunakan akun. Buka <a href="https://payment.blueconnect.id" target="_blank" rel="noopener noreferrer">portal invoice</a> untuk masuk.</p><form id="requestForm" onsubmit="return false;">
-<section class="application-intro" aria-labelledby="applicationTitle">
-<div class="intro-heading"><span class="intro-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div><h1 id="applicationTitle">Formulir pengajuan Invoice</h1><p>Isi data pengajuan dan lampirkan bukti untuk admin proyek.</p></div></div>
+<div class="premium-flow-head"><section class="application-intro" aria-labelledby="applicationTitle">
+<div class="intro-heading"><span class="intro-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div><h1 id="applicationTitle">Buat invoice</h1><p>Ajukan tagihan dalam 3 langkah.</p></div></div>
 <div class="intro-completion"><div class="form-heading"><h2 id="completionLabel">Kelengkapan formulir</h2><span id="completionCount" class="form-badge">0 dari 10 terisi</span></div><div class="progress" role="progressbar" aria-label="Kelengkapan formulir" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="formProgress"></span></div><div id="draftStatus" class="draft-status" data-state="idle" role="status" aria-live="polite" hidden><span class="draft-status-dot" aria-hidden="true"></span><span id="draftStatusText"></span></div></div>
 </section>
-<div id="serviceLoadPanel" class="notice" role="status" aria-live="polite"><span id="serviceLoadText">Memuat daftar jasa…</span> <button type="button" id="retryServices" class="secondary" hidden>Coba muat ulang</button></div><p id="profileAutofillNote" class="notice" hidden>Nama dan rekening mengikuti Profil Saya. Ubah profil jika diperlukan.</p><nav class="wizard-steps" aria-label="Tahap formulir"><button type="button" data-wizard-jump="0" aria-current="step"><span>01</span><strong>Informasi</strong></button><button type="button" data-wizard-jump="1" disabled><span>02</span><strong>Tagihan</strong></button><button type="button" data-wizard-jump="2" disabled><span>03</span><strong>Rekening & bukti</strong></button></nav><p id="wizardStepHint" class="wizard-step-hint" aria-live="polite">Langkah 1 dari 3 · Isi data proyek dan rincian pekerjaan.</p><div id="wizardStepRequest" class="wizard-request-groups" aria-label="Langkah pengajuan"><section class="form-block" aria-label="Informasi pengajuan"><h2 class="section-title"><span class="section-number">01</span>Informasi pengajuan</h2><p class="hint"></p>
+<nav class="wizard-steps" aria-label="Tahap formulir"><button type="button" data-wizard-jump="0" aria-current="step"><span>01</span><strong>Informasi</strong></button><button type="button" data-wizard-jump="1" disabled><span>02</span><strong>Tagihan</strong></button><button type="button" data-wizard-jump="2" disabled><span>03</span><strong>Rekening & bukti</strong></button></nav><p id="wizardStepHint" class="wizard-step-hint" aria-live="polite">Langkah 1 dari 3 · Isi data proyek dan rincian pekerjaan.</p></div><div id="serviceLoadPanel" class="notice" role="status" aria-live="polite"><span id="serviceLoadText">Memuat daftar jasa…</span> <button type="button" id="retryServices" class="secondary" hidden>Coba muat ulang</button> <button type="button" id="returnInvoiceList" class="secondary" hidden>Invoice saya</button></div><p id="profileAutofillNote" class="notice" hidden>Nama dan rekening mengikuti Profil Saya. Ubah profil jika diperlukan.</p><div id="wizardStepRequest" class="wizard-request-groups" aria-label="Langkah pengajuan"><section class="form-block" aria-label="Informasi pengajuan"><h2 class="section-title"><span class="section-number">01</span>Informasi pengajuan</h2><p class="hint"></p>
 <div class="grid">
 <div><label for="applicant">Nama Pemohon<span class="required" aria-hidden="true">*</span></label><input id="applicant" name="applicant" autocomplete="name" placeholder="Masukkan nama lengkap" maxlength="120" required></div>
 <div><label for="requestDate">Tanggal Pengajuan<span class="required" aria-hidden="true">*</span></label><input id="requestDate" name="requestDate" type="date" required></div>
@@ -331,8 +394,9 @@ const projectContainer=form.querySelector('[name="projectType"]').closest('.type
 function editorProjectField(){return projectContainer.closest('fieldset');}
 function serviceLoadState(text='',retry=false){
  const panel=document.getElementById('serviceLoadPanel'),button=document.getElementById('retryServices');
- panel.hidden=!text;document.getElementById('serviceLoadText').textContent=text;button.hidden=!retry;button.disabled=configLoading;
+ panel.hidden=!text;document.getElementById('serviceLoadText').textContent=text;button.hidden=!retry;button.disabled=configLoading;document.getElementById('returnInvoiceList').hidden=!(retry&&window.parent!==window&&/\/request-form$/.test(location.pathname));
  document.getElementById('addAdditionalItem').disabled=!(masterReady&&configurationVerified);
+ form.querySelectorAll('[data-wizard-next]').forEach(control=>{control.disabled=!(masterReady&&configurationVerified);});
  const primary=document.getElementById('primaryTypeSelect');if(primary)primary.disabled=!(masterReady&&configurationVerified);
 }
 function hasMasterData(entries){
@@ -348,7 +412,7 @@ stageInfo.id='invoiceStageInfo';stageItems.id='invoiceStageItems';stagePayment.i
 const oldRequest=document.getElementById('wizardStepRequest'),infoSection=oldRequest.querySelector('section[aria-label="Informasi pengajuan"]'),itemsSection=document.getElementById('invoiceItemsBlock'),bankSection=document.getElementById('wizardStepBank'),evidenceSection=document.getElementById('uploadSection');
 oldRequest.before(stageInfo,stageItems,stagePayment);stageInfo.append(infoSection);stageItems.append(itemsSection);const extraSection=document.getElementById('additionalItemsSection');if(extraSection&&!itemsSection.contains(extraSection))itemsSection.append(extraSection);stagePayment.append(bankSection,evidenceSection);oldRequest.remove();
 form.querySelectorAll('.wizard-step-actions').forEach(node=>node.remove());
-stageInfo.insertAdjacentHTML('beforeend','<div class="wizard-step-actions"><button type="button" data-wizard-next="1">Lanjut</button></div>');
+stageInfo.insertAdjacentHTML('beforeend','<div class="wizard-step-actions"><button type="button" data-wizard-next="1">Lanjut ke tagihan <span aria-hidden="true">›</span></button></div>');
 stageItems.insertAdjacentHTML('beforeend','<div class="wizard-step-actions"><button type="button" class="secondary" data-wizard-back="0">Kembali</button><button type="button" data-wizard-next="2">Lanjut</button></div>');
 document.getElementById('reviewButton').insertAdjacentHTML('afterend','<div class="wizard-step-actions final-back-action"><button type="button" class="secondary" data-wizard-back="1">Kembali</button></div>');
 const wizardPanels=[stageInfo,stageItems,stagePayment],wizardNames=['Informasi','Tagihan','Rekening dan lampiran'];let activeWizardStep=0,highestWizardStep=0;function setWizardStep(index,scroll=true){
@@ -1029,7 +1093,7 @@ async function checkEvidenceConnection() {
    if(/\/request-form$/.test(location.pathname))availableMaster=await callBackend('portalAction',{action:'masterData'});
   }catch(ignore){}
   configureEvidence({enabled:false,masterData:availableMaster},'Koneksi penyimpanan bukti bermasalah. Silakan coba kembali atau hubungi Admin.');
-  serviceLoadState('Daftar jasa atau konfigurasi pengajuan belum dapat diperiksa. Coba muat ulang.',true);
+  serviceLoadState(new URLSearchParams(location.search).has('invoice')?'Draf belum dapat dibuka. Coba muat ulang atau kembali ke Invoice saya.':'Daftar jasa atau konfigurasi pengajuan belum dapat diperiksa. Coba muat ulang.',true);
  } finally {
   configLoading=false;retry.disabled=false;document.getElementById('retryServices').disabled=false;
   if(!configurationVerified||!masterReady)document.getElementById('reviewButton').disabled=true;
@@ -1037,6 +1101,7 @@ async function checkEvidenceConnection() {
 }
 document.getElementById('retryEvidenceButton').addEventListener('click',checkEvidenceConnection);
 document.getElementById('retryServices').addEventListener('click',checkEvidenceConnection);
+document.getElementById('returnInvoiceList').addEventListener('click',()=>window.parent.postMessage({type:'invoice-return-list'},location.origin));
 checkEvidenceConnection();
 
 })();
