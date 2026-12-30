@@ -1,10 +1,12 @@
 const {chromium}=require(process.env.DASHBOARD_PLAYWRIGHT||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const html=fs.readFileSync('Index.html','utf8').replace('function whatsappMessage(data) {','window.testReadAdditionalItems=readAdditionalItems; function whatsappMessage(data) {');
 const profile={name:'Pemohon Uji',bank:'BCA',accountNumber:'001234',accountOwner:'Pemohon Uji'};
-const masterData=[{kind:'project',name:'FTTH',active:true},...[
+const masterData=[{kind:'project',name:'FTTH',active:true},{kind:'project',name:'FWA',active:true},...[
 {name:'Reimburst',unit:'Pengeluaran',detailMode:'object_amount'},
 {name:'Custom Receipt',unit:'Hari',detailMode:'object_amount'},
-{name:'Custom Goods',unit:'Unit',detailMode:'object_quantity_price'}
+{name:'Custom Goods',unit:'Unit',detailMode:'object_quantity_price'},
+{name:'FWA Service',unit:'Hari',detailMode:'object_amount',allowedProjects:['FWA']},
+{name:'Inactive Service',unit:'Hari',detailMode:'object_amount',active:false}
 ].map(work=>({kind:'work',category:'Non Projek',active:true,allowedProjects:['FTTH'],...work})),...['Pengeluaran','Hari','Unit'].map(name=>({kind:'unit',name,active:true,decimal:false,projectUnit:true}))];
 function price(data){
  const items=[];function add(object,quantity,price,unit){items.push({description:object,qty:quantity,unit,price,amount:quantity*price});}
@@ -16,21 +18,42 @@ function price(data){
 }
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.DASHBOARD_CHROME?{executablePath:process.env.DASHBOARD_CHROME}:{})});try{
  for(const width of [390,1440]){
- const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];let saved;
+ const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];let saved,configMode='missing',masterReads=0;
  page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.route('https://billing.test/**',route=>{
   const url=new URL(route.request().url());
-  if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html});
-  if(url.pathname==='/api/config')return route.fulfill({json:{enabled:true,portalEnabled:true,profile,masterData,...(url.searchParams.get('invoice')&&saved?{draft:saved}:{})}});
+  if(url.pathname==='/'||url.pathname==='/request-form')return route.fulfill({contentType:'text/html',body:html});
+  if(url.pathname==='/api/config'){
+   if(configMode==='failed')return route.fulfill({status:503,json:{error:'Koneksi sementara belum tersedia'}});
+   return route.fulfill({json:{enabled:true,portalEnabled:true,profile,...(configMode==='missing'?{}:{masterData}),...(url.searchParams.get('invoice')&&saved?{draft:saved}:{})}});
+  }
   if(url.pathname==='/api/portal'){
    const input=route.request().postDataJSON();
+   if(input.action==='masterData'){masterReads++;return route.fulfill({json:configMode==='failed'?masterData.map(e=>e.kind==='project'?{...e,active:false}:e):masterData});}
    if(input.action==='draft'){const items=price(input.data);saved={id:input.id,owner:'u1',status:'DRAFT',data:structuredClone(input.data),items,total:items.reduce((sum,item)=>sum+item.amount,0),evidence:[]};return route.fulfill({json:saved});}
    if(input.action==='get')return route.fulfill({json:saved});
   }
   return route.fulfill({status:404,body:''});
  });
- await page.goto('https://billing.test/');
- await page.waitForFunction(()=>document.getElementById('applicant').value==='Pemohon Uji');
+ // A failed config may obtain the service catalog but cannot unlock the form.
+ configMode='failed';
+ await page.goto('https://billing.test/request-form');
+ await page.locator('#retryServices').waitFor({state:'visible'});
+ assert.equal(await page.locator('#addAdditionalItem').isDisabled(),true);
+ assert.equal(await page.locator('#primaryTypeSelect').isDisabled(),true);
+ assert.equal(await page.locator('#reviewButton').isDisabled(),true);
+ assert.equal(masterReads,1);
+ assert.equal(await page.locator('[name=projectType]').count(),0);
+ // A valid config without inline master data uses the authenticated catalog fallback.
+ configMode='missing';
+ await page.locator('#retryServices').click();
+ await page.waitForFunction(()=>document.getElementById('applicant').value==='Pemohon Uji'&&!document.getElementById('addAdditionalItem').disabled);
+ assert.equal(masterReads,2);
+ assert.equal(await page.locator('[name=projectType]').count(),2);
+ assert.equal(await page.locator('#primaryTypeSelect option').count(),5);
+ assert.equal(await page.locator('#primaryTypeSelect option[value="Inactive Service"]').count(),0);
+ assert.equal(await page.locator('#serviceLoadPanel').isVisible(),false);
+ configMode='normal';
  await page.locator('[data-wizard-next="1"]').click();await page.locator('#addAdditionalItem').click();
  await page.locator('#primaryTypeSelect').selectOption('Custom Receipt');
  await page.locator('#reimbursementRows [data-reimbursement-object]').first().fill('Primary object');
@@ -40,6 +63,11 @@ function price(data){
  assert.equal(saved.total,12000);console.log('PASS primary custom amount '+width);
  await page.locator('#addAdditionalItem').click();
  let editor=page.locator('#itemEditPage .additional-item-card');
+ // The native details toggle event moves the editor asynchronously.
+ await editor.locator('[data-field=type]').waitFor({state:'visible'});
+ assert.equal(await editor.locator('[data-field=type] option').count(),4);
+ assert.equal(await editor.locator('[data-field=type] option[value="FWA Service"]').count(),0);
+ assert.equal(await editor.locator('[data-field=type] option[value="Inactive Service"]').count(),0);
  await editor.locator('[data-field=type]').selectOption('Custom Receipt');
  assert.equal(await editor.locator('[data-field=dateStart]').isVisible(),false);
  await editor.locator('[data-additional-reimbursement-object]').first().fill('Receipt A');

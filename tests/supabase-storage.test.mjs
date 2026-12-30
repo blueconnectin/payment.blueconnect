@@ -94,3 +94,45 @@ test('duplicate candidates filter same owner and active statuses with encoded UR
  assert.equal(query.get('payload->>status'),'not.in.(DRAFT,REJECTED,DELETED)');
  assert.match(calls[1].url,/offset=500/);
 });
+
+test('older summary views retry only a confirmed missing owner_id with equally scoped encoded JSON filter',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ for(const diagnostic of [
+  {code:'42703',message:'column portal_invoice_summaries.owner_id does not exist'},
+  {code:'PGRST204',message:"Could not find the 'owner_id' column of 'portal_invoice_summaries' in the schema cache"}
+ ]){
+  let page=0;
+  const {context,calls}=setup(props,url=>{
+   const query=new URL(url).searchParams;
+   assert.equal(/[<>]/.test(url),false);
+   if(query.has('owner_id'))return {getResponseCode:()=>400,getContentText:()=>JSON.stringify(diagnostic)};
+   assert.equal(query.get('payload->>owner'),'eq.owner&test');
+   assert.equal(query.get('offset'),String(page*500));
+   const data=Array.from({length:page++?1:500},(_,i)=>({record_key:String(i),payload:{id:String(i),owner:i===1?'other':'owner&test'}}));
+   return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(data)};
+  });
+  const rows=context.portalSummaryRows_({id:'owner&test',role:'PEMOHON'});
+  assert.equal(rows.length,500);
+  assert.ok(rows.every(row=>row.value.owner==='owner&test'));
+  assert.equal(calls.length,3);
+ }
+});
+test('summary fallback never retries access, network, or unrelated database errors and filters unexpected other-owner rows',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ for(const [status,diagnostic] of [
+  [401,{code:'42703',message:'column owner_id does not exist'}],
+  [400,{code:'42703',message:'column invoice_total does not exist'}],
+  [400,{code:'PGRST204',message:"Could not find the 'different' column in the schema cache"}],
+  [503,{code:'42703',message:'column owner_id does not exist'}]
+ ]){
+  const {context,calls}=setup(props,()=>({getResponseCode:()=>status,getContentText:()=>JSON.stringify(diagnostic)}));
+  assert.throws(()=>context.portalSummaryRows_({id:'owner',role:'PEMOHON'}),{message:'Database tidak dapat diakses. Coba kembali.'});
+  assert.equal(calls.length,1);
+ }
+ const {context,calls}=setup(props,()=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify([
+  {record_key:'own',payload:{owner:'owner'}},{record_key:'other',payload:{owner:'other'}},{record_key:'absent',payload:{}}
+ ])}));
+ assert.equal(context.portalSummaryRows_({id:'owner',role:'PEMOHON'}).length,1);
+ assert.equal(context.portalSummaryRows_({id:'admin',role:'ADMIN'}).length,3);
+ assert.equal(calls.length,2);
+});
