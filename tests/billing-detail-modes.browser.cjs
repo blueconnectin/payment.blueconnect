@@ -17,7 +17,7 @@ function price(data){
  return items;
 }
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.DASHBOARD_CHROME?{executablePath:process.env.DASHBOARD_CHROME}:{})});try{
- for(const width of [390,1440]){
+ for(const width of [360,390,768,1024,1440]){
  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];let saved,configMode='missing',masterReads=0;
  page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.route('https://billing.test/**',route=>{
