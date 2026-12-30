@@ -95,9 +95,17 @@ button.button-request-busy{cursor:progress;opacity:.85}
 .review-items-table th,.review-items-table td{padding:11px 12px;border-bottom:1px solid #e1ece8;vertical-align:top}
 .review-items-table td{overflow-wrap:anywhere;min-width:70px}
 .review-items-table tr:last-child td{border-bottom:0}
+#summary dt:not(.review-billing-heading){padding-right:12px;overflow-wrap:anywhere}
+#portalPricePreview{margin-bottom:16px}
+#portalPricePreview .review-items-table caption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #portalPricePreview .review-items-table td:nth-last-child(-n+2){text-align:right;white-space:nowrap}
+#portalPricePreview .review-amount-only td:nth-child(2){text-align:left;white-space:normal}
+#portalPricePreview .review-amount-only .review-items-table{min-width:0}
+#portalPricePreview .review-items-table td:first-child{min-width:125px}
+#portalPricePreview .review-amount-only .review-items-table td:first-child{min-width:34px}
+#portalPricePreview .review-amount-only .review-items-table td:nth-child(2){min-width:100px}
 #portalPricePreview>strong{display:block;text-align:right;padding:12px;background:#d6eae1;border-radius:8px}
-@media(max-width:600px){.review-items-table{font-size:12px}.review-items-table th,.review-items-table td{padding:9px 10px}.review-table-wrap:focus-visible{outline:2px solid #076d62;outline-offset:2px}#portalPricePreview .review-items-table{min-width:590px}}
+@media(max-width:600px){.review-items-table{font-size:12px}.review-items-table th,.review-items-table td{padding:9px 10px}.review-table-wrap:focus-visible{outline:2px solid #076d62;outline-offset:2px}#portalPricePreview .review-items-table{min-width:590px}#portalPricePreview .review-amount-only .review-items-table{min-width:0}}
 </style><style id="button-morph-loading">
 button.button-request-busy{position:relative;isolation:isolate;overflow:hidden;border-radius:24px!important;transition:border-radius .28s ease,box-shadow .28s ease;cursor:progress}
 button.button-request-busy::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.18) 48%,transparent 72%);background-size:240% 100%;animation:button-morph-sheen 1.8s ease-in-out infinite}
@@ -191,7 +199,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #3b9a89;outline-offset:3p
 <button id="saveDraftButton" class="secondary manual-draft-button" type="button" hidden>Simpan sebagai draft</button><button id="reviewButton" class="primary" type="button" disabled><span id="reviewButtonLabel">Periksa pengajuan</span></button>
 <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Data pengajuan, rekening, dan lampiran digunakan untuk pemeriksaan serta pembayaran invoice.</span></p><p id="status" class="status" role="status" aria-live="polite">Memuat formulir…</p>
 </div></form>
-<section id="reviewDialog" class="review-panel" aria-labelledby="reviewTitle" hidden><div class="review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg></div><h2 id="reviewTitle" tabindex="-1">Periksa pengajuan Anda</h2><p>Pastikan data berikut sudah benar sebelum mengirim pengajuan.</p><dl class="summary" id="summary"></dl><div class="notice"><div><strong id="reviewEvidenceTitle">Bukti pengajuan</strong><span id="reviewEvidenceText">Lampirkan bukti langsung di WhatsApp, lalu tekan Kirim.</span></div></div><section id="portalPricePreview" hidden></section><p id="recordStatus" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="editButton" class="secondary" type="button">Ubah data</button><button id="reviewSaveDraft" class="secondary" type="button" hidden>Simpan sebagai draft</button><button id="whatsappButton" class="primary" type="button">Kirim ke WhatsApp Admin ↗</button></div></section>
+<section id="reviewDialog" class="review-panel" aria-labelledby="reviewTitle" hidden><div class="review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg></div><h2 id="reviewTitle" tabindex="-1">Periksa pengajuan Anda</h2><p>Pastikan data berikut sudah benar sebelum mengirim pengajuan.</p><dl class="summary" id="summary"></dl><section id="portalPricePreview" hidden></section><div class="notice"><div><strong id="reviewEvidenceTitle">Bukti pengajuan</strong><span id="reviewEvidenceText">Lampirkan bukti langsung di WhatsApp, lalu tekan Kirim.</span></div></div><p id="recordStatus" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="editButton" class="secondary" type="button">Ubah data</button><button id="reviewSaveDraft" class="secondary" type="button" hidden>Simpan sebagai draft</button><button id="whatsappButton" class="primary" type="button">Kirim ke WhatsApp Admin ↗</button></div></section>
 <noscript><p class="notice">Aktifkan JavaScript pada browser untuk memeriksa dan mengirim pengajuan invoice.</p></noscript></section>
 </main><footer><span>© <span id="year"></span> PT Blue Connect Indonesia. All rights reserved.</span><span>Portal Pengajuan</span></footer>
 
@@ -545,14 +553,48 @@ function reviewTable(headers,rows,caption){
  const head=document.createElement('thead'),hr=document.createElement('tr');headers.forEach(label=>{const th=document.createElement('th');th.scope='col';th.textContent=label;hr.append(th);});head.append(hr);table.append(head);
  const body=document.createElement('tbody');rows.forEach(values=>{const tr=document.createElement('tr');values.forEach(value=>{const td=document.createElement('td');td.textContent=value==null?'—':String(value);tr.append(td);});body.append(tr);});table.append(body);wrap.append(table);return wrap;
 }
+function renderPortalBillingReview(draft){
+ const box=document.getElementById('portalPricePreview');box.replaceChildren();
+ const groups=[];let group=null;
+ // Use the same detail formatter that feeds the non-portal review and message.
+ // The saved invoice supplies the authoritative quantities, rates and amounts.
+ for(const [label,value] of submissionEntries(draft.data)){
+  if(/^Tagihan \d+$/.test(label)){group={type:value,fields:[]};groups.push(group);}
+  else if(['Nama Bank','Nomor Rekening','Nama Pemilik Rekening'].includes(label)){group=null;}
+  else if(group)group.fields.push([label,value]);
+ }
+ const mapping=groups.flatMap(group=>{
+  const objects=group.fields.filter(([label])=>/^Nama (objek|barang) \d+$/.test(label));
+  const context=group.fields.filter(([label,value])=>value&&['Tanggal pekerjaan','Periode penagihan','Keterangan','Catatan'].includes(label)).map(([,value])=>value).join(' · ');
+  const category=group.fields.find(([label])=>label==='Kategori pekerjaan')?.[1]||'';
+  return Array.from({length:objects.length||1},()=>({type:group.type,category,context,itemized:objects.length>0,amountOnly:objects.length>0&&objects.every(([label])=>label.startsWith('Nama objek'))}));
+ });
+ const rows=Array.isArray(draft.items)?draft.items:[],mapped=mapping.length===rows.length;
+ const simple=mapped&&mapping.every(item=>item.amountOnly)&&rows.every(item=>Number(item.qty)===1&&item.amount!=null);
+ const fmtAmount=amount=>amount==null?'Menunggu admin':rupiah(amount);
+ const fallback=groups.map(group=>[group.type,...group.fields.filter(([label,value])=>value&&['Tanggal pekerjaan','Periode penagihan','Keterangan','Catatan'].includes(label)).map(([,value])=>value)].join(' · ')).join(' | ');
+ const cells=rows.map((row,index)=>{
+  const item=mapped?mapping[index]:null;
+  // The backend embeds the date/notes in additional work descriptions.
+  // Use the canonical service label with the separate context cell so they
+  // aren't repeated. Itemized work still shows the actual server object.
+  const description=String(row.description||'');
+  const name=item?.itemized?(description===item.type?description:item.type+' · '+description):item&&(description===item.type||description.startsWith(item.type+' · '))?item.type:description;
+  const context=item?[item.category,item.context].filter(Boolean).join(' · '):index===0?fallback:'';
+  return simple?[index+1,name,fmtAmount(row.amount)]:[name,context||'—',row.qty,row.unit,row.price==null?'Tarif belum tersedia':rupiah(row.price),fmtAmount(row.amount)];
+ });
+ const heading=document.createElement('h3');heading.textContent='Rincian tagihan';box.append(heading);
+ const table=reviewTable(simple?['No.','Objek / jasa','Nominal']:['Objek / jasa','Periode / keterangan','QTY','Satuan','Harga satuan','Subtotal'],cells,'Rincian tagihan dan nilai invoice');
+ table.classList.toggle('review-amount-only',simple);box.append(table);
+ const total=document.createElement('strong');total.textContent=draft.total==null?'Tarif belum lengkap. Admin perlu menetapkan nilai sebelum persetujuan.':'Total: '+rupiah(draft.total);box.append(total);
+}
 function renderReviewSummary(data){
  if(portalMode){
   const summary=document.getElementById('summary');summary.replaceChildren();
-  for(const [label,value] of submissionEntries(data)){
-   if(/^Nama (objek|barang) \d+$/.test(label)||/^(Nominal|QTY|Harga satuan|Subtotal) \d+$/.test(label)||['Total nominal','Total belanja','Satuan','QTY / Jumlah'].includes(label))continue;
-   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;
-   if(/^Tagihan \d+$/.test(label)){dt.className='review-billing-heading';dd.className='review-billing-heading';}
-   summary.append(dt,dd);
+  // Only request and recipient metadata belong here. Billing details belong
+  // in the single server-priced table below, including dates and notes.
+  for(const key of ['applicant','requestDate','projectType','bank','accountNumber','accountOwner']){
+   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=labels[key];dd.textContent=key==='requestDate'?displayDate(data[key]):data[key];summary.append(dt,dd);
   }
   return;
  }
@@ -741,10 +783,7 @@ async function showReview(options={}) {
    const draft = await callBackend('portalAction',{action:'draft',id:portalDraftId,data,folderUrl:uploadedEvidence[0]?.folderUrl||'',uploadRequestId});
    lastDraftSnapshot=JSON.stringify(draft.data);try{localStorage.setItem('portal-active-draft-'+draft.owner,draft.id);}catch{}window.parent.postMessage({type:'invoice-draft-saved',id:draft.id},window.location.origin);
    Object.assign(data,draft.data);uploadedEvidence=draft.evidence;portalExistingEvidence=uploadedEvidence.length>0;selectedEvidenceFiles=[];uploadedFiles=[];evidenceInput.value='';evidenceInput.required=!portalExistingEvidence;const savedList=document.getElementById('evidenceList');savedList.replaceChildren();uploadedEvidence.forEach(file=>{const li=document.createElement('li');li.className='file-item';const name=document.createElement('strong');name.textContent=file.name;li.append(name);savedList.append(li);});
-   const box=document.getElementById('portalPricePreview');box.replaceChildren();
-   const heading=document.createElement('h3');heading.textContent='Rincian tagihan';box.append(heading);
-   box.append(reviewTable(['No.','Objek / jasa','QTY','Satuan','Harga satuan','Subtotal'],draft.items.map((item,index)=>[index+1,item.description,item.qty,item.unit,item.price==null?'Tarif belum tersedia':rupiah(item.price),item.amount==null?'Menunggu admin':rupiah(item.amount)]),'Rincian tagihan dan nilai invoice'));
-   const total=document.createElement('strong');total.textContent=draft.total==null?'Tarif belum lengkap. Admin perlu menetapkan nilai sebelum persetujuan.':'Total: '+rupiah(draft.total);box.append(total);
+   renderPortalBillingReview(draft);
    recordStatus.textContent='Draft tersimpan. Pilih Ajukan invoice untuk mengirimkannya ke review admin.';document.getElementById('status').textContent='';
   } catch(error){document.getElementById('status').textContent=error.message||'Draft belum tersimpan.';return;}
   finally{uploading=false;controls.forEach(control=>control.disabled=false);syncRequestCategory(false);}
