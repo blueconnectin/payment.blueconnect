@@ -18,3 +18,16 @@ Before release:
 - Check that filters, disclosures, tabs, actions and keyboard focus work; no overflow outside intentional table scroll regions.
 - Verify the review contains one billing table and accurate server-calculated amounts.
 - Keep access controls, invoice data, evidence, calculations and workflow unchanged during a UI-only update.
+
+## Additional UX acceptance
+
+7. Progressive disclosure: show essential amounts, status and next action; expand optional filters, history and controls.
+8. Consistency: keep navigation, labels, forms and status semantics consistent.
+9. Accessibility: labeled controls, keyboard focus, readable contrast, no page overflow.
+10. Error prevention: separate fresh invoice creation from explicit draft continuation; do not silently open a previously remembered draft. Keep draft data intact.
+11. Efficient workflow: allow return to Invoice saya when configuration fails; keep the current draft route after autosave.
+12. Loading/empty/error states: session loading is visible, failed configuration remains gated, and retry is distinct from returning to the list.
+
+## Premium design refinement
+
+A deep teal tonal header, clearly marked workflow stages and a lighter work surface form the approved BCI premium direction. Form progress and status stay visible, with a single strong next-step action and minimal outline clutter. Keep the request data, draft recovery, service-loading gate, required evidence, and the single review table intact. Dashboard metrics are actual values only. Use local/system fonts and no added remote assets. Test actual role-specific screens and preview before release.
