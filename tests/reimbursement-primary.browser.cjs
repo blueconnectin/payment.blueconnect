@@ -23,6 +23,7 @@ assert.match(await page.locator('#portalPricePreview').innerText(),/Materai dan 
 assert.match(await page.locator('#portalPricePreview').innerText(),/Parkir/);
 assert.match(await page.locator('#portalPricePreview > strong').innerText(),/65.000/);
 assert.equal(saved.status,'DRAFT');
+if(width<=760){const primary=await page.locator('#whatsappButton').boundingBox(),edit=await page.locator('#editButton').boundingBox(),save=await page.locator('#reviewSaveDraft').boundingBox();assert.ok(primary.height>=48&&edit.height>=44&&save.height>=44,'accessible touch targets');assert.ok(primary.y>edit.y&&primary.y>save.y,'primary submission remains at the bottom');}
 if(process.env.PAYMENT_UI_DIR)await page.screenshot({path:process.env.PAYMENT_UI_DIR+'/PEMOHON-'+width+'-review-table.png',fullPage:true,animations:'disabled'});
 // A mixed work/receipt/goods invoice keeps dates, notes and server-derived totals
 // inside that same table, without duplicate prose or unsafe HTML.
