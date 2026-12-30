@@ -249,3 +249,17 @@ test('BCI linking preserves native roles and invoice ownership; never creates an
  assert.throws(()=>f.ctx.portalDispatch_('me',{},adminLinked),/Sesi tidak berlaku/);
  assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('admin',true)}),/PORTAL_LINK_REQUIRED/);
 });
+
+test('optional initial list failure does not revoke valid applicant authentication or pretend the list is empty',()=>{
+ const f=fixture();f.rate();const invoice=f.ctx.portalDispatch_('draft',f.input(),f.a);
+ const original=f.ctx.portalSummaryRows_;
+ f.ctx.portalSummaryRows_=()=>{throw Error('Database tidak dapat diakses. Coba kembali.');};
+ const me=f.ctx.portalDispatch_('bootstrap',{},f.a);
+ assert.equal(me.role,'PEMOHON');assert.equal(me.id,f.a.id);
+ assert.equal(me._initialList,undefined);
+ assert.throws(()=>f.ctx.portalDispatch_('list',{},f.a),/Database tidak dapat diakses/);
+ assert.throws(()=>f.ctx.portalDispatch_('bootstrap',{}, {...f.a,sessionVersion:99}),/Sesi tidak berlaku/);
+ f.ctx.portalSummaryRows_=original;
+ assert.equal(f.ctx.portalDispatch_('list',{},f.a)[0].id,invoice.id);
+ assert.equal(f.ctx.portalDispatch_('list',{},f.b).length,0);
+});

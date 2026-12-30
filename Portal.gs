@@ -37,10 +37,21 @@ function portalFilteredInvoiceRows_(filter){
 
 function portalSummaryRows_(account){
  if(!portalSupabaseEnabled_())return portalRows_('Invoice');
- var rows=[],offset=0,page,filter=(!portalAdmin_(account)&&!portalFinance_(account))?'&owner_id=eq.'+encodeURIComponent(String(account.id)):'';
+ var rows=[],offset=0,page,applicant=!portalAdmin_(account)&&!portalFinance_(account),owner=String(account.id);
+ var filter=applicant?'&owner_id=eq.'+encodeURIComponent(owner):'';
  do{
-  page=portalSupabaseRequest_('get','select=record_key,payload&order=record_key.asc&limit=500&offset='+offset+filter,undefined,'portal_invoice_summaries');
-  page.forEach(function(row){rows.push({key:row.record_key,value:row.payload});});offset+=page.length;
+  var query='select=record_key,payload&order=record_key.asc&limit=500&offset='+offset;
+  try{page=portalSupabaseRequest_('get',query+filter,undefined,'portal_invoice_summaries');}
+  catch(error){
+   // Older compact views may not yet expose owner_id. The compatibility
+   // request retains the exact same owner scope; never fetch unfiltered rows.
+   if(!applicant||filter.indexOf('&owner_id=eq.')!==0||!error.portalOwnerColumnMissing)throw error;
+   filter='&payload-%3E%3Eowner=eq.'+encodeURIComponent(owner);
+   page=portalSupabaseRequest_('get',query+filter,undefined,'portal_invoice_summaries');
+  }
+  page.forEach(function(row){
+   if(!applicant||(row.payload&&row.payload.owner===owner))rows.push({key:row.record_key,value:row.payload});
+  });offset+=page.length;
  }while(page.length===500);
  return rows;
 }
@@ -57,7 +68,19 @@ function portalSupabaseRequest_(method,query,payload,resource){
  var options={method:method,muteHttpExceptions:true,followRedirects:false,headers:{apikey:secret,Authorization:'Bearer '+secret,Prefer:'resolution=merge-duplicates,return=minimal'}};
  if(payload!==undefined){options.contentType='application/json';options.payload=JSON.stringify(payload);}
  var response;try{response=UrlFetchApp.fetch(url+'/rest/v1/'+resource+'?'+query,options);}catch(error){throw Error('Database belum dapat dihubungi. Silakan coba kembali.');}var status=response.getResponseCode();
- if(status<200||status>=300)throw Error('Database tidak dapat diakses. Coba kembali.');
+ if(status<200||status>=300){
+  var failure=Error('Database tidak dapat diakses. Coba kembali.');
+  if(status===400&&method==='get'&&resource==='portal_invoice_summaries'&&query.indexOf('&owner_id=eq.')>=0){
+   // Inspect only the exact missing-column error internally. Never return
+   // diagnostics, URLs or credentials to the caller, and never retry other errors.
+   try{
+    var diagnosis=JSON.parse(response.getContentText()),detail=String(diagnosis.message||'');
+    failure.portalOwnerColumnMissing=(diagnosis.code==='42703'&&/column\s+(?:[a-z_][a-z0-9_]*\.)?["']?owner_id["']?\s+does not exist/i.test(detail))||
+     (diagnosis.code==='PGRST204'&&/["']owner_id["']\s+column.*schema cache/i.test(detail));
+   }catch(ignore){}
+  }
+  throw failure;
+ }
  return method==='get'?JSON.parse(response.getContentText()):null;
 }
 function portalSupabaseName_(name){
@@ -340,7 +363,13 @@ function portalDispatchRequest_(action,input,actor){
   var account=portalActor_(actor),admin=portalAdmin_(account);input=input||{};
   if(action==='bootstrap'){
    var initial=portalPublic_(account);
-   initial._initialList={invoices:portalDispatch_('list',{},actor),notices:admin?portalDispatch_('notices',{},actor):[]};
+   try{initial._initialList={invoices:portalDispatch_('list',{},actor),notices:admin?portalDispatch_('notices',{},actor):[]};}
+   catch(error){
+    // The account has already passed live authorization. A read failure in
+    // the optional list prefetch must not make valid credentials appear invalid.
+    // Omit the prefetch, so the portal loads the list normally with its retry UI.
+    if(/Sesi tidak berlaku|Silakan masuk kembali/.test(String(error.message||'')))throw error;
+   }
    return initial;
   }
   if(action==='me')return portalPublic_(account);if(action==='dashboard')return portalDashboard_(account,input);
