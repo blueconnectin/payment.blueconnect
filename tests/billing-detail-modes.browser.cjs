@@ -63,6 +63,8 @@ function price(data){
  assert.equal(saved.total,12000);console.log('PASS primary custom amount '+width);
  await page.locator('#addAdditionalItem').click();
  let editor=page.locator('#itemEditPage .additional-item-card');
+ // The native details toggle event moves the editor asynchronously.
+ await editor.locator('[data-field=type]').waitFor({state:'visible'});
  assert.equal(await editor.locator('[data-field=type] option').count(),4);
  assert.equal(await editor.locator('[data-field=type] option[value="FWA Service"]').count(),0);
  assert.equal(await editor.locator('[data-field=type] option[value="Inactive Service"]').count(),0);
