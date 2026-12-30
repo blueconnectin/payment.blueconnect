@@ -297,6 +297,36 @@ main>section.card{background:transparent!important;border:0!important;box-shadow
  #requestForm .section-title{font-size:19px!important}
  #requestForm #invoiceStageInfo .wizard-step-actions [data-wizard-next]{width:100%!important}
 }
+
+</style><style id="invoicePolish">
+/* Compact step navigation, aligned fields and one readable billing table. */
+#requestForm .premium-flow-head{padding:16px 20px!important;margin-bottom:12px!important}
+#requestForm .premium-flow-head .application-intro{margin-bottom:10px!important}
+#requestForm .premium-flow-head .intro-completion{padding-top:8px!important;margin-top:10px!important}
+#requestForm .premium-flow-head .wizard-steps{gap:6px!important}
+#requestForm .premium-flow-head .wizard-steps button{min-height:48px!important;padding:8px!important}
+#requestForm .form-block,#requestForm .review-panel{min-width:0;border-radius:14px!important}
+#requestForm .form-block input:not([type=radio]):not([type=checkbox]),#requestForm .form-block select{min-width:0;max-width:100%;min-height:44px}
+#requestForm .review-table-wrap{max-width:100%;scrollbar-width:thin;overscroll-behavior-x:contain}
+.review-items-table th,.review-items-table td{vertical-align:top}
+.review-items-table .review-amount,.review-items-table td:last-child{font-variant-numeric:tabular-nums;text-align:right}
+#requestForm .wizard-step-actions{gap:8px!important}
+#requestForm .wizard-step-actions button{min-height:48px!important;white-space:normal}
+#requestForm .invoice-item-card>summary,#requestForm .additional-item-card>summary{min-height:52px!important}
+#requestForm .invoice-item-summary{min-width:0;overflow-wrap:anywhere}
+#requestForm .section-title{line-height:1.25}
+@media(max-width:760px){
+ #requestForm .premium-flow-head{padding:13px 14px 15px!important;border-radius:0 0 18px 18px!important}
+ #requestForm .premium-flow-head .intro-heading h1{font-size:25px!important;line-height:1.15!important}
+ #requestForm .premium-flow-head .intro-heading p{margin-top:3px!important;font-size:12px!important}
+ #requestForm .premium-flow-head .intro-completion{margin-top:8px!important;padding-top:7px!important}
+ #requestForm .premium-flow-head .wizard-steps button{padding:7px!important;min-height:48px!important}
+ #requestForm .premium-flow-head .wizard-steps button strong{font-size:11px!important;line-height:1.2}
+ #requestForm #invoiceStageInfo,#requestForm #invoiceStageItems,#requestForm #invoiceStagePayment,#requestForm>.submit-area,#requestForm>#serviceLoadPanel,#requestForm>#profileAutofillNote{margin-inline:12px!important}
+ #requestForm .form-block,#requestForm .review-panel{padding:14px!important}
+ #requestForm .section-title{font-size:18px!important}
+ #requestForm .wizard-step-actions [data-wizard-next]{min-height:48px!important;padding:10px 14px!important}
+}
 </style></head>
 <body>
 

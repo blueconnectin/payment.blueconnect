@@ -31,3 +31,11 @@ Before release:
 ## Premium design refinement
 
 A deep teal tonal header, clearly marked workflow stages and a lighter work surface form the approved BCI premium direction. Form progress and status stay visible, with a single strong next-step action and minimal outline clutter. Keep the request data, draft recovery, service-loading gate, required evidence, and the single review table intact. Dashboard metrics are actual values only. Use local/system fonts and no added remote assets. Test actual role-specific screens and preview before release.
+
+## Penyempurnaan tata letak setelah premium
+
+- Judul ruang kerja selalu tampil sebelum ringkasan. Empat KPI daftar memakai satu grup ringkas; daftar dan filter dapat dipindai tanpa melewati kartu besar.
+- Desktop/tablet lebar menggunakan layout sejajar; 641–1024px menggunakan bottom navigation, dua kolom daftar, dan grafik yang tidak terpotong. Pada mobile, informasi inti kartu disusun dalam dua kolom.
+- Nama/ID panjang membungkus, nominal rata kanan, status dan aksi tidak saling bertabrakan. Aksi tetap bisa diakses, tombol sentuh minimum 44px.
+- Master, tarif, akun, arsip memakai kartu responsif dengan label dan nilai yang jelas pada HP/tablet, tabel tetap pada desktop. Form tiga langkah tetap satu tabel rincian tagihan.
+- Uji synthetic roles Admin, Finance, Pemohon pada 360/390/768/1024/1440; tidak mengubah perhitungan, API, hak akses, maupun validasi transaksi.

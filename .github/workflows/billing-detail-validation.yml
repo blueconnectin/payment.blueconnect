@@ -28,3 +28,5 @@ jobs:
           DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/dashboard-refresh.browser.cjs
           DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/reimbursement-primary.browser.cjs
           DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/billing-detail-modes.browser.cjs
+          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/fresh-invoice.browser.cjs
+          DASHBOARD_CHROME="$DASHBOARD_CHROME" DASHBOARD_PLAYWRIGHT="$RUNNER_TEMP/invoice-dashboard-browser/node_modules/playwright" node tests/secondary-layout.browser.cjs
