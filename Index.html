@@ -155,6 +155,85 @@ input,select,textarea{border-radius:8px}
 button:focus-visible,a:focus-visible{outline:3px solid #3b9a89;outline-offset:3px}
 @media(max-width:700px){.wizard-steps button{min-height:46px;gap:5px;align-items:center}.wizard-steps button strong{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15;word-break:normal;min-width:0;font-size:11px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style><style id="invoiceContrast">
+/* Shared visual language with the Invoice portal. */
+:root{--ink:#102c30;--muted:#405b5e;--line:#a5bbb4;--accent:#076d62;--accent-hover:#064c46;--accent-soft:#e3f1ec;--canvas:#f0f4f2;color:#102c30;background:#f0f4f2}
+body{background:#f0f4f2!important;color:#102c30}
+.application-intro,.form-block,.review-panel{border-color:#aabeb7!important;background:#fff}
+.application-intro{border-top:4px solid #076d62!important}
+.intro-completion{margin-top:9px!important;padding-top:9px!important}
+#draftStatus[data-state=incomplete],#draftStatus[data-state=idle]{display:none!important}
+#wizardStepHint{display:none}
+.intro-heading h1{margin:0!important}
+.application-intro .form-heading{margin-bottom:6px!important}
+footer{padding:8px 0!important;font-size:11px!important;color:#405b5e!important}
+footer span:last-child{display:none}
+.intro-heading h1,.section-title,.form-block h2,.review-panel h2{color:#102c30!important;font-weight:750}
+.intro-heading p{display:none}
+.intro-completion .form-heading h2{font-size:12px!important;color:#405b5e!important}
+.form-heading .form-badge{color:#075d55!important;background:#e3f1ec!important;border:1px solid #9bb9ac}
+#formProgress{background:#076d62!important}
+.wizard-steps button{background:#fff;border-color:#789b90;color:#405b5e}
+.wizard-steps button[aria-current=step]{background:#123d40!important;color:#fff!important;border-color:#123d40!important}
+.wizard-steps button[aria-current=step] span,.wizard-steps button[aria-current=step] strong{color:#fff!important}
+label,legend{color:#18373b!important;font-weight:650}
+input:not([type=radio]):not([type=checkbox]),select,textarea{border-color:#789b90!important;color:#102c30;background:#fff}
+input[readonly]{background:#f4f7f5!important}
+#primaryTypeSelect{background:#e7f3ee!important;border-color:#076d62!important}
+button.primary,.add-item-button,#reviewButton,#whatsappButton{background:#076d62!important;color:#fff!important;border-color:#076d62!important;font-weight:700;box-shadow:none!important}
+button.primary:hover:not(:disabled),#reviewButton:hover:not(:disabled),#whatsappButton:hover:not(:disabled){background:#064c46!important}
+button.secondary,.manual-draft-button{border-color:#789b90!important;background:#fff!important;color:#075d55!important;box-shadow:none!important}
+#profileAutofillNote{font-size:12px;color:#405b5e!important;background:#fff!important;padding:8px 0!important;border:0!important}
+.notice,.connection-status,.hint,.review-panel>p{color:#405b5e!important}
+.notice{border-color:#9fb5ad!important}
+#portalPricePreview .review-items-table th,.review-items-table th{background:#123d40!important;color:#fff!important;border-color:#123d40!important}
+#portalPricePreview .review-items-table td{color:#102c30;border-color:#c2d1cb}
+#portalPricePreview .review-items-table tbody tr:nth-child(even){background:#f5f8f6}
+#portalPricePreview>strong{background:#123d40!important;color:#fff!important}
+.review-table-wrap{border-color:#9fb5ad}
+.summary dt{color:#405b5e!important}
+.summary dd{color:#102c30!important;font-weight:650}
+.summary dt,.summary dd{padding-top:10px;padding-bottom:10px;border-color:#c2d1cb}
+#reviewDialog .review-icon{background:#076d62!important;color:#fff!important}
+#reviewDialog .review-icon svg{stroke:white!important}
+.upload-zone{background:#fff!important;border-color:#789b90!important;color:#18373b}
+/* BCI UI foundation: semantic tokens, 4px spacing grid, compact type scale. */
+:root{
+ --bci-space-1:4px;--bci-space-2:8px;--bci-space-3:12px;--bci-space-4:16px;--bci-space-5:20px;--bci-space-6:24px;--bci-space-8:32px;
+ --bci-type-caption:12px;--bci-type-label:14px;--bci-type-body:16px;--bci-type-section:20px;--bci-type-title:24px;--bci-type-metric:32px;
+ --bci-radius:12px;--bci-hit:44px;--bci-motion:140ms;
+ --bci-status-draft:#526970;--bci-status-review:#245c9b;--bci-status-ready:#076d62;--bci-status-paid:#167344;--bci-status-revision:#a85219;--bci-status-confirm:#8a5b0b;--bci-status-rejected:#a12a24;
+ --bci-status-draft-bg:#edf1f1;--bci-status-review-bg:#eaf2ff;--bci-status-ready-bg:#e0f3ee;--bci-status-paid-bg:#e2f6e9;--bci-status-revision-bg:#fff0e3;--bci-status-confirm-bg:#fff3d6;--bci-status-rejected-bg:#ffece8;
+}
+
+.application-intro,.form-block,.review-panel{border-radius:var(--bci-radius)!important}
+.intro-heading h1,.review-panel h2{font-size:var(--bci-type-title)!important;line-height:1.28}
+.section-title,.form-block h2{font-size:var(--bci-type-section)!important;line-height:1.35}
+.form-block label,legend{font-size:var(--bci-type-label)!important}
+.form-block input,.form-block select,.form-block textarea{font-size:var(--bci-type-body)}
+#summary dt,.summary dd{font-size:var(--bci-type-label)}
+#portalPricePreview h3{font-size:var(--bci-type-section)}
+#portalPricePreview>strong{font-size:var(--bci-type-body);font-variant-numeric:tabular-nums}
+#portalPricePreview .review-items-table th,.review-items-table td{font-size:var(--bci-type-caption)}
+.wizard-steps{gap:var(--bci-space-2)!important;margin-bottom:var(--bci-space-3)!important}
+.wizard-step-actions,.review-panel .actions{gap:var(--bci-space-2)!important}
+button:not(:disabled),summary,input[type=checkbox],label.type{touch-action:manipulation}
+button:not(:disabled){transition:background-color var(--bci-motion) ease,color var(--bci-motion) ease,border-color var(--bci-motion) ease}
+button:not(:disabled):active{filter:brightness(.91)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #076d62;outline-offset:3px}
+#attachmentState[data-state=error],#draftStatus[data-state=error]{color:var(--bci-status-rejected)!important;background:var(--bci-status-rejected-bg)!important}
+#attachmentState[data-state=saved],#draftStatus[data-state=saved]{color:var(--bci-status-paid)!important;background:var(--bci-status-paid-bg)!important}
+@media(max-width:760px){
+ .intro-heading h1,.review-panel h2{font-size:var(--bci-type-section)!important}
+ .section-title,.form-block h2{font-size:var(--bci-type-body)!important}
+ .wizard-step-actions button,.review-panel .actions>button,#reviewButton,#saveDraftButton,#addAdditionalItem,#savePrimaryItem,.invoice-item-form button[data-save-additional]{min-height:var(--bci-hit)!important}
+ .wizard-step-actions [data-wizard-next],#reviewButton,#whatsappButton{min-height:48px!important}
+ .review-panel .actions{display:grid!important;grid-template-columns:1fr 1fr;gap:var(--bci-space-2)!important}
+ .review-panel .actions #whatsappButton{grid-column:1/-1}
+ .review-panel .actions #reviewSaveDraft[hidden]{display:none!important}
+ .review-panel .actions #editButton,.review-panel .actions #reviewSaveDraft{font-size:var(--bci-type-label)!important}
+}
+@media(prefers-reduced-motion:reduce){button,summary,a{transition:none!important}}
 </style></head>
 <body>
 
@@ -166,7 +245,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #3b9a89;outline-offset:3p
 <div class="intro-heading"><span class="intro-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div><h1 id="applicationTitle">Formulir pengajuan Invoice</h1><p>Isi data pengajuan dan lampirkan bukti untuk admin proyek.</p></div></div>
 <div class="intro-completion"><div class="form-heading"><h2 id="completionLabel">Kelengkapan formulir</h2><span id="completionCount" class="form-badge">0 dari 10 terisi</span></div><div class="progress" role="progressbar" aria-label="Kelengkapan formulir" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="formProgress"></span></div><div id="draftStatus" class="draft-status" data-state="idle" role="status" aria-live="polite" hidden><span class="draft-status-dot" aria-hidden="true"></span><span id="draftStatusText"></span></div></div>
 </section>
-<div id="serviceLoadPanel" class="notice" role="status" aria-live="polite"><span id="serviceLoadText">Memuat daftar jasa…</span> <button type="button" id="retryServices" class="secondary" hidden>Coba muat ulang</button></div><p id="profileAutofillNote" class="notice" hidden>Identitas dan rekening diambil dari Profil Saya. Ubah profil melalui menu portal bila ada koreksi.</p><nav class="wizard-steps" aria-label="Tahap formulir"><button type="button" data-wizard-jump="0" aria-current="step"><span>01</span><strong>Informasi</strong></button><button type="button" data-wizard-jump="1" disabled><span>02</span><strong>Tagihan</strong></button><button type="button" data-wizard-jump="2" disabled><span>03</span><strong>Rekening & bukti</strong></button></nav><p id="wizardStepHint" class="wizard-step-hint" aria-live="polite">Langkah 1 dari 3 · Isi data proyek dan rincian pekerjaan.</p><div id="wizardStepRequest" class="wizard-request-groups" aria-label="Langkah pengajuan"><section class="form-block" aria-label="Informasi pengajuan"><h2 class="section-title"><span class="section-number">01</span>Informasi pengajuan</h2><p class="hint">Isi identitas pemohon dan informasi proyek.</p>
+<div id="serviceLoadPanel" class="notice" role="status" aria-live="polite"><span id="serviceLoadText">Memuat daftar jasa…</span> <button type="button" id="retryServices" class="secondary" hidden>Coba muat ulang</button></div><p id="profileAutofillNote" class="notice" hidden>Nama dan rekening mengikuti Profil Saya. Ubah profil jika diperlukan.</p><nav class="wizard-steps" aria-label="Tahap formulir"><button type="button" data-wizard-jump="0" aria-current="step"><span>01</span><strong>Informasi</strong></button><button type="button" data-wizard-jump="1" disabled><span>02</span><strong>Tagihan</strong></button><button type="button" data-wizard-jump="2" disabled><span>03</span><strong>Rekening & bukti</strong></button></nav><p id="wizardStepHint" class="wizard-step-hint" aria-live="polite">Langkah 1 dari 3 · Isi data proyek dan rincian pekerjaan.</p><div id="wizardStepRequest" class="wizard-request-groups" aria-label="Langkah pengajuan"><section class="form-block" aria-label="Informasi pengajuan"><h2 class="section-title"><span class="section-number">01</span>Informasi pengajuan</h2><p class="hint"></p>
 <div class="grid">
 <div><label for="applicant">Nama Pemohon<span class="required" aria-hidden="true">*</span></label><input id="applicant" name="applicant" autocomplete="name" placeholder="Masukkan nama lengkap" maxlength="120" required></div>
 <div><label for="requestDate">Tanggal Pengajuan<span class="required" aria-hidden="true">*</span></label><input id="requestDate" name="requestDate" type="date" required></div>
@@ -199,7 +278,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #3b9a89;outline-offset:3p
 <button id="saveDraftButton" class="secondary manual-draft-button" type="button" hidden>Simpan sebagai draft</button><button id="reviewButton" class="primary" type="button" disabled><span id="reviewButtonLabel">Periksa pengajuan</span></button>
 <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Data pengajuan, rekening, dan lampiran digunakan untuk pemeriksaan serta pembayaran invoice.</span></p><p id="status" class="status" role="status" aria-live="polite">Memuat formulir…</p>
 </div></form>
-<section id="reviewDialog" class="review-panel" aria-labelledby="reviewTitle" hidden><div class="review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg></div><h2 id="reviewTitle" tabindex="-1">Periksa pengajuan Anda</h2><p>Pastikan data berikut sudah benar sebelum mengirim pengajuan.</p><dl class="summary" id="summary"></dl><section id="portalPricePreview" hidden></section><div class="notice"><div><strong id="reviewEvidenceTitle">Bukti pengajuan</strong><span id="reviewEvidenceText">Lampirkan bukti langsung di WhatsApp, lalu tekan Kirim.</span></div></div><p id="recordStatus" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="editButton" class="secondary" type="button">Ubah data</button><button id="reviewSaveDraft" class="secondary" type="button" hidden>Simpan sebagai draft</button><button id="whatsappButton" class="primary" type="button">Kirim ke WhatsApp Admin ↗</button></div></section>
+<section id="reviewDialog" class="review-panel" aria-labelledby="reviewTitle" hidden><div class="review-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg></div><h2 id="reviewTitle" tabindex="-1">Periksa pengajuan Anda</h2><p>Periksa data sebelum mengajukan invoice.</p><dl class="summary" id="summary"></dl><section id="portalPricePreview" hidden></section><div class="notice"><div><strong id="reviewEvidenceTitle">Bukti pengajuan</strong><span id="reviewEvidenceText">Lampirkan bukti langsung di WhatsApp, lalu tekan Kirim.</span></div></div><p id="recordStatus" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="editButton" class="secondary" type="button">Ubah data</button><button id="reviewSaveDraft" class="secondary" type="button" hidden>Simpan sebagai draft</button><button id="whatsappButton" class="primary" type="button">Kirim ke WhatsApp Admin ↗</button></div></section>
 <noscript><p class="notice">Aktifkan JavaScript pada browser untuk memeriksa dan mengirim pengajuan invoice.</p></noscript></section>
 </main><footer><span>© <span id="year"></span> PT Blue Connect Indonesia. All rights reserved.</span><span>Portal Pengajuan</span></footer>
 
@@ -784,7 +863,7 @@ async function showReview(options={}) {
    lastDraftSnapshot=JSON.stringify(draft.data);try{localStorage.setItem('portal-active-draft-'+draft.owner,draft.id);}catch{}window.parent.postMessage({type:'invoice-draft-saved',id:draft.id},window.location.origin);
    Object.assign(data,draft.data);uploadedEvidence=draft.evidence;portalExistingEvidence=uploadedEvidence.length>0;selectedEvidenceFiles=[];uploadedFiles=[];evidenceInput.value='';evidenceInput.required=!portalExistingEvidence;const savedList=document.getElementById('evidenceList');savedList.replaceChildren();uploadedEvidence.forEach(file=>{const li=document.createElement('li');li.className='file-item';const name=document.createElement('strong');name.textContent=file.name;li.append(name);savedList.append(li);});
    renderPortalBillingReview(draft);
-   recordStatus.textContent='Draft tersimpan. Pilih Ajukan invoice untuk mengirimkannya ke review admin.';document.getElementById('status').textContent='';
+   recordStatus.textContent='Draf tersimpan. Siap diajukan.';document.getElementById('status').textContent='';
   } catch(error){document.getElementById('status').textContent=error.message||'Draft belum tersimpan.';return;}
   finally{uploading=false;controls.forEach(control=>control.disabled=false);syncRequestCategory(false);}
   if(draftOnly){const savedMessage='Draft berhasil disimpan. Anda dapat melanjutkannya dari Invoice saya.';setDraftStatus('saved',savedMessage);document.getElementById('status').textContent=savedMessage;recordStatus.textContent=savedMessage;return true;}
@@ -884,7 +963,7 @@ function configureEvidence(config,reason) {
   document.getElementById('reviewButton').disabled = !evidenceReady;
  document.getElementById('confirmationText').textContent = 'Saya sudah memeriksa data rekening dan menyetujui penyimpanan bukti pengajuan di Google Drive.';
  document.getElementById('reviewEvidenceTitle').textContent = 'Bukti sudah diunggah';
- document.getElementById('reviewEvidenceText').textContent = portalMode ? 'Bukti akan diperiksa admin bersama data invoice. Invoice final baru dapat diunduh setelah disetujui.' : 'Tautan Google Drive akan disertakan dalam pesan. Tekan Kirim di WhatsApp untuk mengirim pengajuan.';
+ document.getElementById('reviewEvidenceText').textContent = portalMode ? 'Bukti diperiksa bersama invoice. PDF final tersedia setelah disetujui.' : 'Tautan Google Drive akan disertakan dalam pesan. Tekan Kirim di WhatsApp untuk mengirim pengajuan.';
  const status = document.getElementById('evidenceConnectionStatus');
  status.hidden = evidenceReady;
  status.textContent = evidenceReady ? '' : (reason || 'Penyimpanan bukti belum diaktifkan. Admin perlu menjalankan authorizeEvidenceStorage di Apps Script.');
