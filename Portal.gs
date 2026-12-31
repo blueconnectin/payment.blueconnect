@@ -363,6 +363,22 @@ function portalEnsureNumber_(invoice){
  props.setProperty('PORTAL_INVOICE_SEQUENCE',String(sequence));
  invoice.number='INV'+String(sequence).padStart(3,'0')+'/'+invoice.data.projectType+'/'+roman[month-1]+'/'+date.slice(0,4);return true;
 }
+// These helpers are passed only already authorized rows by the dispatcher.
+function portalListView_(account,rows){var admin=portalAdmin_(account),finance=portalFinance_(account);return rows.map(function(r){return r.value;}).filter(function(i){return i.status!=='DELETED'&&!i.applicantDeletedAt&&!i.applicantDeletePendingAt&&!((admin||finance)&&i.adminHiddenAt)&&(!admin||i.status!=='DRAFT')&&(admin||(finance&&i.status!=='DRAFT')||i.owner===account.id);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,category:i.data.requestCategory,requestDate:i.data.requestDate,projectType:i.data.projectType,paymentDate:i.payment&&i.payment.date||'',dueDate:portalInvoiceDueDate_(i),status:i.status,total:i.total,updatedAt:i.updatedAt,noticeAction:i.applicantNotice&&i.applicantNotice.action||'',noticeNote:i.applicantNotice&&i.applicantNotice.note||'',noticeDismissed:!!(i.applicantNotice&&i.applicantNotice.dismissed)};}).sort(function(a,b){return b.updatedAt.localeCompare(a.updatedAt);});}
+function portalNoticeView_(rows){return rows.map(function(r){return r.value;}).filter(function(i){return !!(i.applicantNotice&&i.applicantNotice.pending);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,action:i.applicantNotice.action,at:i.applicantNotice.at,status:i.status,deleted:!!i.applicantDeletedAt};}).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}
+function portalNoticeRows_(){return portalFilteredInvoiceRows_('&payload-%3EapplicantNotice-%3E%3Epending=eq.true');}
+function portalInitialList_(account){
+ var rows=portalSummaryRows_(account),invoices=portalListView_(account,rows),notices=[];
+ // Current compact Supabase view carries the full applicantNotice and necessary
+ // notice metadata, so it can also answer Admin notices. Older compact views
+ // missing that field retain the original filtered request. Sheets rows already
+ // contain complete records. Use only request-local data; never cache across users.
+ if(portalAdmin_(account)){
+  var complete=!portalSupabaseEnabled_()||rows.every(function(row){return row.value&&Object.prototype.hasOwnProperty.call(row.value,'applicantNotice');});
+  notices=portalNoticeView_(complete?rows:portalNoticeRows_());
+ }
+ return {invoices:invoices,notices:notices};
+}
 function portalDispatch_(action,input,actor){return portalWithinRequest_(function(){return portalDispatchRequest_(action,input,actor);});}
 function portalDispatchRequest_(action,input,actor){
  var readOnly=['me','list','get','accounts','tariffs','archive','pushTargets','dashboard','notices','bootstrap','attachment'].indexOf(action)>=0;
@@ -371,7 +387,7 @@ function portalDispatchRequest_(action,input,actor){
   var account=portalActor_(actor),admin=portalAdmin_(account);input=input||{};
   if(action==='bootstrap'){
    var initial=portalPublic_(account);
-   try{initial._initialList={invoices:portalDispatch_('list',{},actor),notices:admin?portalDispatch_('notices',{},actor):[]};}
+   try{initial._initialList=portalInitialList_(account);}
    catch(error){
     // The account has already passed live authorization. A read failure in
     // the optional list prefetch must not make valid credentials appear invalid.
@@ -400,8 +416,8 @@ function portalDispatchRequest_(action,input,actor){
    if(!work||(t.category!==undefined&&t.category!==work.category)||work.name==='Reimburst'||portalMasterNames_('project',true).indexOf(t.projectType)<0||!master.some(function(e){return e.kind==='unit'&&e.name===t.unit&&e.active&&(work.category!=='Projek'||e.projectUnit);})||!Number.isSafeInteger(Number(t.price))||Number(t.price)<=0)throw Error('Tarif tidak valid. Pilih proyek, pekerjaan, dan satuan aktif.');
    t={projectType:t.projectType,category:work.category,type:recordText_(t.type,'Jenis pekerjaan',80),unit:t.unit,price:Number(t.price),updatedBy:account.email,updatedAt:new Date().toISOString()};portalPut_('Tarif',JSON.stringify([t.projectType,t.type,t.unit]),t);if(work.category==='Non Projek'&&work.unit!==t.unit)portalSaveMaster_({entry:{kind:'work',name:work.name,category:work.category,active:work.active,unit:t.unit}},account);return t;
   }
-  if(action==='list')return portalSummaryRows_(account).map(function(r){return r.value;}).filter(function(i){return i.status!=='DELETED'&&!i.applicantDeletedAt&&!i.applicantDeletePendingAt&&!((admin||portalFinance_(account))&&i.adminHiddenAt)&&(!admin||i.status!=='DRAFT')&&(admin||(portalFinance_(account)&&i.status!=='DRAFT')||i.owner===account.id);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,category:i.data.requestCategory,requestDate:i.data.requestDate,projectType:i.data.projectType,paymentDate:i.payment&&i.payment.date||'',dueDate:portalInvoiceDueDate_(i),status:i.status,total:i.total,updatedAt:i.updatedAt,noticeAction:i.applicantNotice&&i.applicantNotice.action||'',noticeNote:i.applicantNotice&&i.applicantNotice.note||'',noticeDismissed:!!(i.applicantNotice&&i.applicantNotice.dismissed)};}).sort(function(a,b){return b.updatedAt.localeCompare(a.updatedAt);});
-  if(action==='notices'){if(!admin)throw Error('Hanya Admin yang dapat melihat pemberitahuan.');return portalFilteredInvoiceRows_('&payload-%3EapplicantNotice-%3E%3Epending=eq.true').map(function(r){return r.value;}).filter(function(i){return !!(i.applicantNotice&&i.applicantNotice.pending);}).map(function(i){return {id:i.id,number:i.number||'',applicant:i.profile.name,action:i.applicantNotice.action,at:i.applicantNotice.at,status:i.status,deleted:!!i.applicantDeletedAt};}).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}
+  if(action==='list')return portalListView_(account,portalSummaryRows_(account));
+  if(action==='notices'){if(!admin)throw Error('Hanya Admin yang dapat melihat pemberitahuan.');return portalNoticeView_(portalNoticeRows_());}
   if(action==='archive'){if(!admin)throw Error('Hanya Admin yang dapat melihat arsip.');return portalRows_('Invoice').map(function(row){return row.value;}).filter(function(i){return i.status==='DELETED'||!!i.adminHiddenAt||!!i.applicantDeletedAt;}).map(function(i){var event=(i.history||[]).filter(function(h){return h.action==='DELETE'||h.action==='ADMIN_HIDE';}).pop();return {id:i.id,number:i.number||'',applicant:i.profile.name,type:i.data.requestType,total:i.total,previousStatus:i.status==='DELETED'?i.previousStatus:i.status,deletedAt:i.deletedAt||i.adminHiddenAt||i.applicantDeletedAt,deletedBy:i.deletedBy||i.adminHiddenBy||i.applicantDeletedBy,reason:event?event.note:''};}).sort(function(a,b){return String(b.deletedAt).localeCompare(String(a.deletedAt));});}
   if(action==='restore'){if(!admin)throw Error('Hanya Admin yang dapat memulihkan invoice.');var archived=portalGet_('Invoice',input.id);if(!archived||!(archived.status==='DELETED'||archived.adminHiddenAt||archived.applicantDeletedAt)||['DRAFT','SUBMITTED','REVISION','CONFIRMATION','APPROVED','REJECTED','PAID'].indexOf(archived.status==='DELETED'?archived.previousStatus:archived.status)<0)throw Error('Invoice arsip tidak ditemukan.');var restoreNote=recordText_(input.note,'Alasan pemulihan',1000);if(archived.status==='DELETED')archived.status=archived.previousStatus;delete archived.adminHiddenAt;delete archived.adminHiddenBy;delete archived.adminHideReason;delete archived.applicantDeletedAt;delete archived.applicantDeletedBy;delete archived.applicantDeletePendingAt;portalHistory_(archived,account,'RESTORE',restoreNote);portalPut_('Invoice',archived.id,archived);return {id:archived.id,status:archived.status};}
   if(action==='appendEvidence'){

@@ -136,3 +136,37 @@ test('summary fallback never retries access, network, or unrelated database erro
  assert.equal(context.portalSummaryRows_({id:'admin',role:'ADMIN'}).length,3);
  assert.equal(calls.length,2);
 });
+
+test('admin initial list and notices share compact invoice pages; old views keep filtered notice fallback',()=>{
+ const props={PORTAL_STORAGE:'supabase',SUPABASE_URL:'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',SUPABASE_SERVER_KEY:'test'};
+ const base={id:'invoice',owner:'owner',number:'INV-001',status:'SUBMITTED',total:100,updatedAt:'2026-12-01',profile:{name:'Fixture'},data:{requestType:'Sales',requestCategory:'Non Projek',requestDate:'2026-12-01',projectType:'FTTH'}};
+ const notice={action:'DELETE',pending:true,at:'2026-12-02'};
+ for(const oldView of [false,true]){
+  const pending={...base,id:'pending',applicantDeletePendingAt:'2026-12-01',applicantNotice:notice};
+  const current={...base,applicantNotice:null};
+  const {context,calls}=setup(props,url=>{
+   const parsed=new URL(url);
+   let rows;
+   if(parsed.pathname.endsWith('/portal_invoice_summaries')){
+    rows=[current,pending].map(row=>({...row}));
+    if(oldView)rows.forEach(row=>delete row.applicantNotice);
+   }else{
+    assert.equal(parsed.searchParams.get('payload->applicantNotice->>pending'),'eq.true');
+    rows=[pending];
+   }
+   return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(rows.map(value=>({record_key:value.id,payload:value})))};
+  });
+  const actor={id:'admin',role:'ADMIN'};
+  const result=context.portalInitialList_(actor);
+  assert.deepEqual(Array.from(result.invoices,i=>i.id),['invoice']);
+  assert.deepEqual(Array.from(result.notices,i=>i.id),['pending']);
+  assert.equal(calls.length,oldView?2:1);
+  assert.equal(calls[0].url.includes('owner_id=eq.'),false);
+  assert.deepEqual(result.notices,context.portalNoticeView_(context.portalNoticeRows_()));
+  // No unfiltered request for applicants (including the notice query).
+  calls.length=0;
+  const applicant=context.portalInitialList_({id:'owner',role:'PEMOHON'});
+  assert.equal(applicant.notices.length,0);assert.equal(calls.length,1);
+  assert.match(calls[0].url,/owner_id=eq.owner/);
+ }
+});
