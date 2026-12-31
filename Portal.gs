@@ -157,8 +157,16 @@ function portalAuthRequest_(action,input){
     if((matches.length&&matches[0].value.id!==native.id)||(native.centralLink&&native.centralLink.uid!==identity.uid))throw Error('PORTAL_LINK_CONFLICT');
     if(!native.centralLink){native.centralLink={id:Utilities.getUuid(),uid:identity.uid,createdAt:new Date().toISOString()};portalPut_('Akun',native.email,native);}
    }else{
-    if(!matches.length)throw Error('PORTAL_LINK_REQUIRED');
-    native=matches[0].value;
+    if(!matches.length){
+     var grant=identity.profileProvision;
+     if(!grant||typeof grant.grantId!=='string'||!/^[-a-f0-9]{36}$/.test(grant.grantId)||grant.role!=='FINANCE'||identity.requiredRole!=='FINANCE'||grant.nip)throw Error('PORTAL_LINK_REQUIRED');
+     var newEmail=portalAccountEmail_(grant.email),newName=recordText_(grant.name,'Nama',100);
+     if(/^[=+@-]/.test(newEmail)||portalGet_('Akun',newEmail))throw Error('PORTAL_LINK_REQUIRED');
+     // SSO-only profile. Ordinary password verification rejects the distinct algorithm.
+     native={id:'PAY-BCI-'+grant.grantId,email:newEmail,name:newName,role:'FINANCE',disabled:false,sessionVersion:1,algorithm:'bci-only-v1',createdAt:new Date().toISOString(),centralLink:{id:Utilities.getUuid(),uid:identity.uid,createdAt:new Date().toISOString()}};
+     if(portalRows_('Akun').some(function(row){return row.value.id===native.id;}))throw Error('PORTAL_LINK_CONFLICT');
+     portalPut_('Akun',newEmail,native);
+    }else native=matches[0].value;
     if(native.disabled||['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin)||(identity.requiredRole!==undefined&&identity.requiredRole!==portalRole_(native)))throw Error('PORTAL_ACCESS_DENIED');
    }
    return {id:native.id,email:native.email,name:native.name,role:portalRole_(native),sessionVersion:native.sessionVersion||1,centralLinkId:native.centralLink.id};
