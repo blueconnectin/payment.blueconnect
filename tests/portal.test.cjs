@@ -264,3 +264,41 @@ test('optional initial list failure does not revoke valid applicant authenticati
  assert.equal(f.ctx.portalDispatch_('list',{},f.b).length,0);
 });
 test('Invoice Finance first-login profile is SSO-only and cannot overwrite or recreate existing accounts',()=>{const f=fixture(),grant={grantId:'55555555-5555-4555-8555-555555555555',role:'FINANCE',email:'new-bci-finance@example.com',name:'New Finance',nip:''};let identity={audience:'blueconnect-payment',uid:'new-bci',portalAdmin:false,requiredRole:'FINANCE',expiresAt:Math.floor(Date.now()/1000)+300,profileProvision:{...grant,email:f.admin.email}};const login=()=>f.ctx.portalAuth_('centralLogin',{identity});assert.throws(login,/PORTAL_LINK_REQUIRED/);identity.profileProvision=grant;const a=login();assert.equal(a.role,'FINANCE');assert.equal(login().id,a.id);const saved=f.ctx.portalGet_('Akun',grant.email);assert.equal(saved.algorithm,'bci-only-v1');assert.equal(saved.verifier,undefined);f.ctx.portalAuth_('centralUnlink',{actor:f.admin,email:grant.email});assert.throws(login,/PORTAL_LINK_REQUIRED/);});
+
+test('bootstrap reuses one authorized invoice read for list and admin notices and does not cache across requests',()=>{
+ const f=fixture(),finance=managed(f,'bootstrap-finance@example.com','FINANCE');
+ // Mixed statuses exercise the list exclusion rules: pending deletion appears
+ // only as a notice, not in the list; an edit remains visible in the list.
+ const record=(id,overrides={})=>({id,owner:f.a.id,number:'INV-'+id,status:'SUBMITTED',total:1000,updatedAt:'2026-12-01T00:00:00Z',profile:{name:'Fixture'},data:{requestType:'Sales',requestCategory:'Non Projek',requestDate:'2026-12-01',projectType:'FTTH'},...overrides});
+ const notice=(action,at)=>({pending:true,action,at});
+ for(const invoice of [
+  record('normal'),
+  record('pending-delete',{applicantDeletePendingAt:'2026-12-01',applicantNotice:notice('DELETE','2026-12-01')}),
+  record('pending-edit',{status:'REVISION',applicantNotice:notice('EDIT','2026-12-02')}),
+  record('draft',{status:'DRAFT'}),
+  record('hidden',{adminHiddenAt:'2026-12-01'}),
+  record('deleted',{status:'DELETED'}),
+  record('foreign',{owner:f.b.id})
+ ])f.ctx.portalPut_('Invoice',invoice.id,invoice);
+ let accounts=0,invoiceCollections=0;
+ const originalGet=f.ctx.portalGet_,originalRows=f.ctx.portalRows_;
+ f.ctx.portalGet_=(name,key)=>{if(name==='Akun')accounts++;return originalGet(name,key)};
+ f.ctx.portalRows_=(name)=>{if(name==='Invoice')invoiceCollections++;return originalRows(name)};
+ for(const actor of [f.admin,finance,f.a,f.b]){
+  accounts=invoiceCollections=0;
+  const result=f.ctx.portalDispatch_('bootstrap',{},actor);
+  assert.equal(accounts,1,result.role+' account lookup once');
+  assert.equal(invoiceCollections,1,result.role+' invoice collection read once');
+  assert.deepEqual(result._initialList.invoices,f.ctx.portalDispatch_('list',{},actor));
+  if(result.role==='ADMIN'){
+   assert.deepEqual(result._initialList.notices,f.ctx.portalDispatch_('notices',{},actor));
+   assert.deepEqual(Array.from(result._initialList.notices,x=>x.id),['pending-edit','pending-delete']);
+   assert.ok(!result._initialList.invoices.some(i=>i.id==='pending-delete'));
+  }else assert.equal(result._initialList.notices.length,0);
+ }
+ // Changes made after bootstrap must be picked up on the next request.
+ f.ctx.portalPut_('Invoice','normal',record('normal',{status:'APPROVED'}));
+ assert.equal(f.ctx.portalDispatch_('bootstrap',{},f.admin)._initialList.invoices.find(i=>i.id==='normal').status,'APPROVED');
+ const disabled=f.ctx.portalGet_('Akun',f.a.email);disabled.disabled=true;f.ctx.portalPut_('Akun',f.a.email,disabled);
+ assert.throws(()=>f.ctx.portalDispatch_('bootstrap',{},f.a),/Sesi tidak berlaku/);
+});
