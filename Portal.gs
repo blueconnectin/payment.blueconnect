@@ -153,13 +153,13 @@ function portalAuthRequest_(action,input){
     if(input.confirmed!==true)throw Error('PORTAL_ACCESS_DENIED');
     native=portalGet_('Akun',portalAccountEmail_(input.email));
     if(!native||native.id!==input.nativeId||(native.sessionVersion||1)!==input.nativeVersion||native.disabled)throw Error('PORTAL_ACCESS_DENIED');
-    if(['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin))throw Error('PORTAL_ACCESS_DENIED');
+    if(['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin)||(identity.requiredRole!==undefined&&identity.requiredRole!==portalRole_(native)))throw Error('PORTAL_ACCESS_DENIED');
     if((matches.length&&matches[0].value.id!==native.id)||(native.centralLink&&native.centralLink.uid!==identity.uid))throw Error('PORTAL_LINK_CONFLICT');
     if(!native.centralLink){native.centralLink={id:Utilities.getUuid(),uid:identity.uid,createdAt:new Date().toISOString()};portalPut_('Akun',native.email,native);}
    }else{
     if(!matches.length)throw Error('PORTAL_LINK_REQUIRED');
     native=matches[0].value;
-    if(native.disabled||['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin))throw Error('PORTAL_ACCESS_DENIED');
+    if(native.disabled||['ADMIN','FINANCE'].indexOf(portalRole_(native))<0||(portalAdmin_(native)&&!identity.portalAdmin)||(identity.requiredRole!==undefined&&identity.requiredRole!==portalRole_(native)))throw Error('PORTAL_ACCESS_DENIED');
    }
    return {id:native.id,email:native.email,name:native.name,role:portalRole_(native),sessionVersion:native.sessionVersion||1,centralLinkId:native.centralLink.id};
   }
