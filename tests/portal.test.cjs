@@ -236,10 +236,10 @@ test('BCI linking preserves native roles and invoice ownership; never creates an
  assert.throws(()=>link(finance,identity('one'),{confirmed:false}),/PORTAL_ACCESS_DENIED/);
  assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('one')}),/PORTAL_LINK_REQUIRED/);
  f.rate();const invoice=f.ctx.portalDispatch_('draft',f.input(),f.a);f.ctx.portalDispatch_('submit',{id:invoice.id},f.a);
- const linked=link(finance,identity('one'));assert.equal(linked.role,'FINANCE');assert.equal(linked.id,finance.id);
+ assert.throws(()=>link(finance,{...identity('one'),requiredRole:'ADMIN'}),/PORTAL_ACCESS_DENIED/);const linked=link(finance,{...identity('one'),requiredRole:'FINANCE'});assert.equal(linked.role,'FINANCE');assert.equal(linked.id,finance.id);
  assert.equal(f.ctx.portalDispatch_('me',{},linked).role,'FINANCE');assert.equal(f.ctx.portalDispatch_('get',{id:invoice.id},linked).owner,f.a.id);
  assert.throws(()=>link(other,identity('one')),/PORTAL_LINK_CONFLICT/);assert.throws(()=>link(finance,identity('two')),/PORTAL_LINK_CONFLICT/);
- assert.equal(f.ctx.portalAuth_('centralLogin',{identity:identity('one')}).centralLinkId,linked.centralLinkId);
+ assert.equal(f.ctx.portalAuth_('centralLogin',{identity:{...identity('one'),requiredRole:'FINANCE'}}).centralLinkId,linked.centralLinkId);assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:{...identity('one'),requiredRole:'ADMIN'}}),/PORTAL_ACCESS_DENIED/);
  assert.throws(()=>f.ctx.portalAuth_('centralUnlink',{actor:finance,email:finance.email}),/Hanya admin/);
  f.ctx.portalAuth_('centralUnlink',{actor:f.admin,email:finance.email});assert.throws(()=>f.ctx.portalDispatch_('me',{},linked),/Sesi tidak berlaku/);
  assert.equal(f.ctx.portalDispatch_('me',{},finance).role,'FINANCE');assert.throws(()=>f.ctx.portalAuth_('centralLogin',{identity:identity('one')}),/PORTAL_LINK_REQUIRED/);

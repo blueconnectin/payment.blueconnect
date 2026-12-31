@@ -39,7 +39,7 @@ export async function portalRoute(request,env,bridge,fetchIdentity=fetch){
   if(typeof token!=='string'||token.length>16000||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(token))return json({error:'PORTAL_ACCESS_DENIED'},403);
   let identity;
   try{
-   const proof=await fetchIdentity('https://mobile.blueconnect.id/api/payment/identity',{method:'GET',headers:{Authorization:'Bearer '+token,'Cache-Control':'no-store, no-cache','Pragma':'no-cache'},redirect:'manual',signal:AbortSignal.timeout(12000)});
+   const proof=await fetchIdentity('https://mobile.blueconnect.id/api/payment/identity',{method:'GET',headers:{Authorization:'Bearer '+token,'Cache-Control':'no-store, no-cache','Pragma':'no-cache','X-BCI-Policy-Version':'1'},redirect:'manual',signal:AbortSignal.timeout(12000)});
    if([401,403].includes(proof.status))return json({error:'PORTAL_ACCESS_DENIED'},403);
    if(!proof.ok){console.warn('Payment central identity HTTP',proof.status);return json({error:'PORTAL_UNAVAILABLE'},503);}
    identity=await proof.json();
@@ -56,11 +56,11 @@ export async function portalRoute(request,env,bridge,fetchIdentity=fetch){
     const stored=await bridge('portalAuth',{action:'lookup',email});
     if(!stored||stored.disabled||!await verifyPassword(input.password,stored,env.AUTH_SECRET)){await throttle('failure');return json({error:'INVALID_CREDENTIALS'},401);}
     const role=stored.role||(stored.email===ADMIN_EMAIL?'ADMIN':'PEMOHON');
-    if(!['ADMIN','FINANCE'].includes(role)||(role==='ADMIN'&&!identity.portalAdmin))return json({error:'PORTAL_ACCESS_DENIED'},403);
+    if(!['ADMIN','FINANCE'].includes(role)||(role==='ADMIN'&&!identity.portalAdmin)||(identity.requiredRole!==undefined&&identity.requiredRole!==role))return json({error:'PORTAL_ACCESS_DENIED'},403);
     native=await bridge('portalAuth',{action:'centralLink',identity,confirmed:true,email,nativeId:stored.id,nativeVersion:stored.sessionVersion||1});
     await throttle('success');
    }else native=await bridge('portalAuth',{action:'centralLogin',identity});
-   if(!native?.id||!native.centralLinkId||!['ADMIN','FINANCE'].includes(native.role)||(native.role==='ADMIN'&&!identity.portalAdmin))return json({error:'PORTAL_ACCESS_DENIED'},403);
+   if(!native?.id||!native.centralLinkId||!['ADMIN','FINANCE'].includes(native.role)||(native.role==='ADMIN'&&!identity.portalAdmin)||(identity.requiredRole!==undefined&&identity.requiredRole!==native.role))return json({error:'PORTAL_ACCESS_DENIED'},403);
    const cookie=await sessionCookie(native,env);
    return json({user:{id:native.id,role:native.role,active:true}},200,cookie);
   }catch(error){const code=error.message;if(code==='PORTAL_LINK_REQUIRED'||code==='PORTAL_LINK_CONFLICT')return json({error:code},409);if(code==='PORTAL_ACCESS_DENIED')return json({error:code},403);return json({error:'PORTAL_UNAVAILABLE'},503);}
